@@ -29,10 +29,18 @@
     .speak-btn:disabled { opacity:.55; cursor:default; }
     .voice-select { border:1px solid var(--border); background:#fff; color:var(--txt); border-radius:10px; padding:8px 10px; font-size:13px; max-width:240px; }
     .voice-hint { font-size:12px; color:var(--muted); }
+    .ask-gemini { margin-top:16px; width:100%; border-top:1px solid #ececf0; padding-top:14px; text-align:left; }
+    .ask-row { display:flex; gap:8px; }
+    .ask-input { flex:1; border:1px solid var(--border); border-radius:11px; padding:10px 12px; font-size:14px; font-family:inherit; background:#fafafa; color:var(--txt); }
+    .ask-btn { background:#1d1d1f; color:#fff; border-radius:11px; padding:10px 14px; font-size:14px; font-weight:600; white-space:nowrap; }
+    .ask-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .chip { background:#f2f2f7; color:#3a3a3c; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:500; }
+    .ask-status { margin-top:6px; font-size:12px; color:var(--muted); min-height:16px; }
     .btns { display:flex; gap:12px; margin-top:18px; }
     .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
     @media (max-width: 460px) {
       .btns-4 { grid-template-columns:repeat(2, 1fr); gap:10px; }
+      .ask-row { flex-direction:column; }
     }
     button { border:0; border-radius:14px; padding:14px 10px; font-size:15px; font-weight:600; cursor:pointer; }
     .show { width:100%; background:var(--blue); color:#fff; }
@@ -79,6 +87,18 @@
         <select class="voice-select" id="voiceSelect" aria-label="Voix anglaise" onchange="saveVoicePreference()"></select>
       </div>
       <div class="voice-hint" id="voiceHint"></div>
+    </div>
+    <div class="ask-gemini is-hidden" id="geminiBox">
+      <div class="ask-row">
+        <input class="ask-input" id="geminiQuestion" type="text" placeholder="Poser une question à Gemini sur cette carte…" autocomplete="off" />
+        <button class="ask-btn" type="button" onclick="askGemini()">Demander à Gemini</button>
+      </div>
+      <div class="ask-chips">
+        <button class="chip" type="button" onclick="setGeminiPreset('Donne-moi 3 exemples naturels (oral et écrit).')">3 exemples</button>
+        <button class="chip" type="button" onclick="setGeminiPreset('Quelle est la nuance de registre et les faux amis éventuels ?')">Nuance / registre</button>
+        <button class="chip" type="button" onclick="setGeminiPreset('Y a-t-il des synonymes ou expressions proches ?')">Synonymes</button>
+      </div>
+      <div class="ask-status" id="geminiStatus"></div>
     </div>
   </div>
   <div class="btns" id="step1">
@@ -411,6 +431,46 @@
     launchUtterance(current.example, chosen);
   };
 
+  function buildGeminiPrompt() {
+    if (!current) return "";
+    const qText = document.getElementById("geminiQuestion").value.trim() || "Explique-moi cette expression en détail.";
+    return [
+      "Carte SRS Anglais/Français (" + current.dir + ") :",
+      "- EN : " + current.en,
+      "- FR : " + current.fr,
+      current.note ? "- Note : " + current.note : "",
+      current.example ? "- Exemple : " + current.example : "",
+      "",
+      "Question : " + qText
+    ].filter(Boolean).join("\n");
+  }
+
+  window.setGeminiPreset = function (text) {
+    const input = document.getElementById("geminiQuestion");
+    input.value = text;
+    input.focus();
+  };
+
+  window.askGemini = function () {
+    if (!current) return;
+    const prompt = buildGeminiPrompt();
+    const status = document.getElementById("geminiStatus");
+    const openGemini = () => window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(prompt).then(() => {
+        status.textContent = "Contexte copié — colle-le (Cmd+V) dans Gemini.";
+        openGemini();
+      }).catch(() => {
+        status.textContent = "Ouverture de Gemini (copie manuelle si besoin).";
+        openGemini();
+      });
+    } else {
+      status.textContent = "Ouverture de Gemini.";
+      openGemini();
+    }
+  };
+
   function getDailyCount(key) {
     if (dailyStore.date !== todayStr(0)) {
       dailyStore = { date: todayStr(0), counts: {} };
@@ -532,6 +592,9 @@
     const speakBtn = document.getElementById("speakBtn");
     speakBtn.disabled = false;
     speakBtn.textContent = "\uD83D\uDD0A Écouter la phrase";
+    setHidden(document.getElementById("geminiBox"), true);
+    document.getElementById("geminiQuestion").value = "";
+    document.getElementById("geminiStatus").textContent = "";
 
     if (!queue.length) {
       current = null;
@@ -564,6 +627,7 @@
     }
     document.getElementById("audioSentence").textContent = "« " + current.example + " »";
     setHidden(document.getElementById("audioBox"), false);
+    setHidden(document.getElementById("geminiBox"), false);
     populateVoices();
     setHidden(document.getElementById("step1"), true);
     setHidden(document.getElementById("step2"), false);
@@ -654,6 +718,10 @@
 
   document.getElementById("newNote").addEventListener("keydown", function (e) {
     if (e.key === "Enter") window.addCard();
+  });
+
+  document.getElementById("geminiQuestion").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") window.askGemini();
   });
 
   window.importTSV = function (e) {
