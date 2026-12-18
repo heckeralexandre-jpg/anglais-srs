@@ -123,6 +123,7 @@
     <label>Importer TSV<input type="file" accept=".tsv,.txt,.csv" onchange="importTSV(event)"></label>
     <label class="primary-tool">Importer JSON<input type="file" accept=".json,application/json" onchange="importJSON(event)"></label>
     <button type="button" onclick="exportJSON()">Exporter progression</button>
+    <button type="button" onclick="regenerateAllExamples()">Régénérer exemples</button>
     <button type="button" onclick="resetAll()">Réinitialiser</button>
   </div>
   <div class="sync-banner" id="syncStatus"></div>
@@ -197,6 +198,127 @@
     DEFAULT_SENTENCES[DEFAULT_CARDS[i][0].toLowerCase()] = DEFAULT_CARDS[i][3];
   }
 
+  var SPECIAL_EXAMPLES = {
+    "endorse": "I fully endorse that decision.",
+    "overlook": "Don't overlook that small detail.",
+    "seamlessly": "The two scenes blend seamlessly.",
+    "callous": "That was a callous remark.",
+    "reoffend (a repeat offender)": "He is likely to reoffend.",
+    "deterrent": "Strict fines act as a deterrent.",
+    "gullible": "Don't be too gullible.",
+    "astute": "She made an astute observation.",
+    "albeit": "It was a short trip, albeit tiring.",
+    "reportedly": "He is reportedly leaving next month.",
+    "rummage": "I had to rummage through my bag.",
+    "either way": "Either way, we'll know tomorrow.",
+    "as of": "As of Monday, the studio is closed.",
+    "conceal": "He tried to conceal the truth.",
+    "aghast / appalled": "We were appalled by the news.",
+    "distressed": "She sounded really distressed.",
+    "gibberish": "That file is total gibberish.",
+    "hold out against": "They can't hold out against the pressure.",
+    "tell off": "The boss told him off yesterday.",
+    "put off": "Let's not put off the meeting.",
+    "to hold back from doing": "I held back from saying anything.",
+    "soothe": "Warm tea can soothe your throat.",
+    "insightful": "That was a very insightful comment.",
+    "open up / blossom": "She really opened up this year.",
+    "thrive": "Small teams often thrive here.",
+    "to topple the government": "The protests failed to topple the government.",
+    "compelled": "I felt compelled to answer.",
+    "compelling": "That is a compelling argument.",
+    "deceive oneself": "Don't deceive yourself about the cost.",
+    "discard": "You can discard the rough takes.",
+    "deny": "He continues to deny the claim.",
+    "rely on": "You can rely on me for that.",
+    "to prevent": "Good prep helps prevent mistakes.",
+    "to be taken for granted": "Good work shouldn't be taken for granted.",
+    "to pop into town": "I'm going to pop into town for a minute.",
+    "to be down for": "Are you down for a coffee later?",
+    "to get down to": "Let's get down to work.",
+    "seldom": "We seldom see him around here.",
+    "heist": "The movie is about a museum heist.",
+    "bruise": "That fall left a bad bruise.",
+    "shield": "Shield your eyes from the glare.",
+    "spare": "Spare me the details.",
+    "ditched": "They ditched the old plan.",
+    "a forsaken place": "It felt like a forsaken place.",
+    "a plundering": "The archive survived the plundering.",
+    "sleeve": "Keep an ace up your sleeve.",
+    "splatter": "There is paint splatter on the floor.",
+    "get out / off": "Get off the bus at the next stop.",
+    "butt out": "Butt out, this is none of your business.",
+    "for sure": "I'll be there for sure.",
+    "reckless": "Driving that fast is reckless.",
+    "it's bold, it's daring": "It's a bold move.",
+    "a skosh": "Add just a skosh more salt.",
+    "to live off handouts": "Nobody wants to live off handouts.",
+    "array": "There's a huge array of options.",
+    "aimed at": "This course is aimed at beginners.",
+    "convicted": "He was convicted of fraud.",
+    "this is geared to fail": "That plan is geared to fail.",
+    "merely": "It was merely a misunderstanding.",
+    "likely to": "It's likely to rain tonight.",
+    "seemingly": "A seemingly simple fix.",
+    "basically / essentially / mainly": "Basically, we need more time.",
+    "endeavour": "It was a tough endeavour.",
+    "convey a message": "Music can convey a message without words.",
+    "overwhelming odds": "They won against overwhelming odds.",
+    "begrudgingly": "He agreed, albeit begrudgingly.",
+    "don't mess with…": "Don't mess with the settings.",
+    "to lay it on thick": "He's laying it on thick today.",
+    "to bend over backwards": "She bent over backwards to help us.",
+    "cocky": "He gets a bit cocky after a win.",
+    "outstanding": "Her work on that scene is outstanding.",
+    "country bumpkin": "Don't play the country bumpkin.",
+    "to make ends meet": "Freelancers sometimes struggle to make ends meet.",
+    "twice as much… as": "This costs twice as much as the old one.",
+    "and then, all of a sudden": "And then, all of a sudden, the power went out.",
+    "to rely on you": "I'm counting on you.",
+    "to get yelled at by someone": "Nobody likes getting yelled at.",
+    "to assess / to evaluate": "We need to assess the damage.",
+    "unbearable / unsustainable": "The noise became unbearable.",
+    "to devote myself to…": "I want to devote myself to this project.",
+    "at some point": "We'll fix that at some point.",
+    "a damn sight better": "That mix sounds a damn sight better.",
+    "carry out": "We'll carry out the test tomorrow.",
+    "made up of": "The team is made up of four editors.",
+    "take over from": "Who's taking over from you?",
+    "we agreed upon": "That's not the price we agreed upon.",
+    "pull over": "Pull over when it's safe.",
+    "fold up": "Fold up the chair and put it away.",
+    "hanging out with": "I'm hanging out with friends tonight.",
+    "to be grounded": "He's grounded for a week.",
+    "that has run aground": "The project ran aground last month.",
+    "look up to": "I really look up to her.",
+    "look down on / be contemptuous / scornful": "Don't look down on people.",
+    "sulk": "Stop sulking and tell me what's wrong.",
+    "take (sit) an exam": "I have to sit an exam on Tuesday.",
+    "to piss off": "That really pissed me off.",
+    "vomit / throw up": "I feel like throwing up.",
+    "puzzling": "His reaction was puzzling.",
+    "scornful": "She gave him a scornful look.",
+    "sickened": "I was sickened by the clip.",
+    "beneath": "That's beneath you.",
+    "undergo": "The file will undergo a quick check.",
+    "guesswork": "Right now it's just guesswork.",
+    "indict": "They plan to indict him next week.",
+    "attempt to play down": "They tried to play down the delay.",
+    "still": "Still, it's worth trying.",
+    "yet, however": "It's late; however, we can finish.",
+    "allegedly": "He allegedly missed the deadline.",
+    "genuine": "That feels like a genuine apology.",
+    "retaliatory measures": "They announced retaliatory measures.",
+    "occurs": "That bug only occurs on Safari.",
+    "wishful thinking": "Thinking it'll fix itself is wishful thinking.",
+    "having said that": "Having said that, I like the idea.",
+    "jeopardize": "Don't jeopardize the delivery.",
+    "play devil's advocate": "Let me play devil's advocate for a second.",
+    "stop beating around the bush": "Stop beating around the bush and say it.",
+    "to get the hang of": "You'll get the hang of it fast.",
+    "it goes without saying": "It goes without saying that backups matter."
+  };
+
   function setHidden(el, hidden) { if (el) el.classList.toggle("is-hidden", Boolean(hidden)); }
   function safeJSONParse(key, fallback) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; } }
   function todayStr(offsetDays) {
@@ -219,13 +341,26 @@
     return a;
   }
   function buildExampleSentence(en) {
-    var clean = String(en || "").trim(), lower = clean.toLowerCase();
+    var clean = String(en || "").trim();
+    if (!clean) return "";
+    var lower = clean.toLowerCase().replace(/[.!?]+$/, "").trim();
     if (DEFAULT_SENTENCES[lower]) return DEFAULT_SENTENCES[lower];
-    if (/[?.!]$/.test(clean)) return clean;
-    var first = clean.split("/")[0].trim();
-    return first.split(/\s+/).length === 1
-      ? 'In our conversation yesterday, someone used the word "' + first + '" naturally.'
-      : 'Try working "' + first + '" into your next reply.';
+    if (SPECIAL_EXAMPLES[lower]) return SPECIAL_EXAMPLES[lower];
+
+    var words = clean.split(/\s+/);
+    if (/[?.!]$/.test(clean) || (words.length >= 5 && /^(i|you|he|she|it|we|they|there|here|don't|do not|let's|how|what|why|when|where|who|stop|try)\b/i.test(clean))) {
+      return /[.!?]$/.test(clean) ? clean : clean + ".";
+    }
+
+    var core = clean.replace(/^to\s+/i, "").replace(/…/g, "it").trim();
+    var coreLower = core.toLowerCase();
+    if (/^(a|an|the)\s+/i.test(core)) {
+      return "We noticed " + coreLower + " during the session.";
+    }
+    if (/\b(ing|ed)\b/i.test(words[0]) && words.length <= 3) {
+      return "They were " + coreLower + " earlier.";
+    }
+    return "Let's use " + coreLower + " in context.";
   }
   function autoNote(en, fr) {
     var key = String(en || "").trim().toLowerCase();
@@ -547,6 +682,18 @@
       }
     }
     nextCard();
+  };
+
+  window.regenerateAllExamples = function () {
+    for (var i = 0; i < pairs.length; i++) {
+      pairs[i][3] = buildExampleSentence(pairs[i][0]);
+    }
+    savePairs();
+    if (current) {
+      current.example = buildExampleSentence(current.en);
+      if (revealed) document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    }
+    document.getElementById("syncStatus").textContent = "Exemples régénérés pour " + pairs.length + " cartes.";
   };
 
   window.toggleEditPanel = function (force) {
