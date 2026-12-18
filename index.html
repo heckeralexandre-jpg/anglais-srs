@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Révision Anglais SRS</title>
   <style>
+    [hidden] { display: none !important; }
     :root {
       --bg:#f5f5f7; --card:#fff; --txt:#1d1d1f; --muted:#6e6e73; --blue:#0066cc; --border:#d2d2d7;
       --again-bg:#ffe5e8; --again-txt:#d70015;
@@ -136,12 +137,23 @@ const DEFAULT_SENTENCES = {
   "endorse": "I can easily endorse that sound design choice.",
   "don't pull my leg!": "Wait, you finished the conform early? Don't pull my leg!"
 };
-const DEFAULT_TSV = `Are you all settled in?\tEst-ce que tu es bien installé ?\t${DEFAULT_NOTES["are you all settled in?"]}
-It always ends up sticking / sinking in!\tÇa finit toujours par rentrer !\t${DEFAULT_NOTES["it always ends up sticking / sinking in!"]}
-It so happened that\tIl se trouve que\t${DEFAULT_NOTES["it so happened that"]}
-It sits better with me\tÇa me convient mieux / ça passe mieux\t${DEFAULT_NOTES["it sits better with me"]}
-Endorse\tApprouver / soutenir\t${DEFAULT_NOTES["endorse"]}
-Don't pull my leg!\tNe te paye pas ma tête !\t${DEFAULT_NOTES["don't pull my leg!"]}`;
+const DEFAULT_TSV = [
+  "Are you all settled in?\tEst-ce que tu es bien installé ?\t" + DEFAULT_NOTES["are you all settled in?"],
+  "It always ends up sticking / sinking in!\tÇa finit toujours par rentrer !\t" + DEFAULT_NOTES["it always ends up sticking / sinking in!"],
+  "It so happened that\tIl se trouve que\t" + DEFAULT_NOTES["it so happened that"],
+  "It sits better with me\tÇa me convient mieux / ça passe mieux\t" + DEFAULT_NOTES["it sits better with me"],
+  "Endorse\tApprouver / soutenir\t" + DEFAULT_NOTES["endorse"],
+  "Don't pull my leg!\tNe te paye pas ma tête !\t" + DEFAULT_NOTES["don't pull my leg!"]
+].join("\n");
+
+function safeJSONParse(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function buildExampleSentence(en) {
   const clean = (en || "").trim();
@@ -164,8 +176,8 @@ function autoNote(en, fr) {
     const w = words[0];
     let hint = "";
     if (/^en-/.test(key) || /en$/.test(key)) hint = "Préfixe/suffixe en- (rendre / mettre en action).";
-    else if (/tion$\vert{}sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
-    else if (/able$\vert{}ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
+    else if (/tion$|sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
+    else if (/able$|ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
     else if (/ly$/.test(key)) hint = "Adverbe de manière (-ly).";
     return `Ex. : « I need to use "${w}" in context. »${hint ? " • " + hint : ""}`;
   }
@@ -178,19 +190,44 @@ function todayStr(offsetDays = 0) {
   return d.toISOString().slice(0, 10);
 }
 
-let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-let pairs = normalizePairs(JSON.parse(localStorage.getItem(PAIRS_KEY) || "null") || parseTSV(DEFAULT_TSV));
-let dailyStore = JSON.parse(localStorage.getItem(DAILY_KEY) || "{}");
-if (dailyStore.date !== todayStr(0)) {
-  dailyStore = { date: todayStr(0), counts: {} };
-  localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+let progress = safeJSONParse(STORAGE_KEY, {});
+if (!progress || typeof progress !== "object") progress = {};
+
+function normalizePairs(list) {
+  return (Array.isArray(list) ? list : []).map(item => {
+    const en = String(item?.[0] || "").trim();
+    const fr = String(item?.[1] || "").trim();
+    const note = String(item?.[2] || "").trim() || autoNote(en, fr);
+    return [en, fr, note];
+  }).filter(([en, fr]) => en && fr);
 }
+
+function parseTSV(text) {
+  return String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const sep = l.includes("\t") ? "\t" : ";";
+    const [en, fr, note] = l.split(sep);
+    if (!en || !fr) return null;
+    const e = en.trim(), f = fr.trim();
+    return [e, f, (note || "").trim() || autoNote(e, f)];
+  }).filter(Boolean);
+}
+
+let storedPairs = safeJSONParse(PAIRS_KEY, null);
+let pairs = normalizePairs(storedPairs || parseTSV(DEFAULT_TSV));
+if (!pairs.length) pairs = normalizePairs(parseTSV(DEFAULT_TSV));
+
+let dailyStore = safeJSONParse(DAILY_KEY, {});
+if (!dailyStore || dailyStore.date !== todayStr(0) || typeof dailyStore.counts !== "object") {
+  dailyStore = { date: todayStr(0), counts: {} };
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+}
+
 let queue = [], current = null, revealed = false, bonusMode = false;
 
 function stopSpeech() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  } catch {}
 }
 
 function speakExample() {
@@ -222,7 +259,7 @@ function speakExample() {
 function getDailyCount(key) {
   if (dailyStore.date !== todayStr(0)) {
     dailyStore = { date: todayStr(0), counts: {} };
-    localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
   }
   return dailyStore.counts[key] || 0;
 }
@@ -230,36 +267,17 @@ function getDailyCount(key) {
 function incrementDailyCount(key) {
   const nextCount = getDailyCount(key) + 1;
   dailyStore.counts[key] = nextCount;
-  localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
   return nextCount;
 }
 
-function normalizePairs(list) {
-  return (list || []).map(item => {
-    const en = (item[0] || "").trim();
-    const fr = (item[1] || "").trim();
-    const note = (item[2] || "").trim() || autoNote(en, fr);
-    return [en, fr, note];
-  }).filter(([en, fr]) => en && fr);
-}
-
-function parseTSV(text) {
-  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
-    const sep = l.includes("\t") ? "\t" : ";";
-    const [en, fr, note] = l.split(sep);
-    if (!en || !fr) return null;
-    const e = en.trim(), f = fr.trim();
-    return [e, f, (note || "").trim() || autoNote(e, f)];
-  }).filter(Boolean);
-}
-
 function savePairs() {
-  localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs));
+  try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch {}
 }
 
 function updateStatsLabel() {
   const today = todayStr(0);
-  const scheduledCount = Object.values(progress).filter(v => v.next > today).length;
+  const scheduledCount = Object.values(progress).filter(v => v && v.next > today).length;
   const activeCount = current ? 1 : 0;
   const tag = bonusMode ? " • bonus" : "";
   document.getElementById("stats").textContent = `${queue.length + activeCount} dues • ${scheduledCount} planifiées • ${pairs.length} paires${tag}`;
@@ -275,7 +293,9 @@ function buildQueue() {
       const key = `${dir}::${en}::${fr}`;
       if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
       const info = progress[key] || { box: 0, next: today };
-      if (info.next <= today) queue.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0 });
+      if ((info.next || today) <= today) {
+        queue.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0 });
+      }
     }
   }
   queue.sort(() => Math.random() - 0.5);
@@ -372,7 +392,7 @@ function grade(rating) {
     progress[current.key] = { box: nextBox, next: todayStr(days) };
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
   nextCard();
 }
 
@@ -409,4 +429,68 @@ function addCard() {
   }
 
   pairs.push([en, fr, note]);
-  savePairs
+  savePairs();
+
+  const today = todayStr(0);
+  const newCards = [
+    { key: `EN→FR::${en}::${fr}`, dir: "EN→FR", q: en, a: fr, note, example, box: 0 },
+    { key: `FR→EN::${fr}::${en}`, dir: "FR→EN", q: fr, a: en, note, example, box: 0 }
+  ];
+  for (const c of newCards) {
+    progress[c.key] = { box: 0, next: today };
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, c);
+  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+
+  if (!current) nextCard();
+  else updateStatsLabel();
+
+  enInput.value = "";
+  frInput.value = "";
+  noteInput.value = "";
+  enInput.focus();
+  feedback.textContent = `Ajouté : ${en} ↔ ${fr} (note + audio prêts).`;
+}
+
+document.getElementById("newNote").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") addCard();
+});
+
+function importTSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pairs = normalizePairs(parseTSV(reader.result));
+    savePairs();
+    buildQueue();
+  };
+  reader.readAsText(file);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ pairs, progress, daily: dailyStore }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "progression_anglais_iphone.json";
+  a.click();
+}
+
+function resetAll() {
+  if (!confirm("Effacer toute la progression sur cet iPhone ?")) return;
+  progress = {};
+  dailyStore = { date: todayStr(0), counts: {} };
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+  } catch {}
+  buildQueue();
+}
+
+try {
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+} catch {}
+buildQueue();
+</script>
+</body>
+</html>
