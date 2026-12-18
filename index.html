@@ -53,14 +53,17 @@
     .tools { display:flex; gap:8px; margin-top:20px; flex-wrap:wrap; }
     .tools label, .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; }
     .tools .primary-tool { background:#dcebff; color:var(--blue); font-weight:600; }
+    .tools button:disabled { opacity:.45; cursor:default; }
     input[type=file] { display:none; }
-    .add-panel { margin-top:14px; background:var(--card); border-radius:16px; padding:16px; box-shadow:0 4px 18px rgba(0,0,0,.05); }
-    .add-panel h2 { margin:0 0 12px; font-size:15px; }
+    .panel { margin-top:14px; background:var(--card); border-radius:16px; padding:16px; box-shadow:0 4px 18px rgba(0,0,0,.05); }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .panel h2 { margin:0; font-size:15px; }
+    .mini-btn { background:#eef4ff; color:var(--blue); border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; }
     .field { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
     .field label { font-size:12px; color:var(--muted); font-weight:600; }
     .field input { border:1px solid var(--border); border-radius:10px; padding:11px 12px; font-size:15px; font-family:inherit; }
-    .add-actions { display:flex; gap:8px; margin-top:12px; }
-    .add-actions button { padding:11px 14px; font-size:14px; border-radius:10px; }
+    .panel-actions { display:flex; gap:8px; margin-top:12px; }
+    .panel-actions button { padding:11px 14px; font-size:14px; border-radius:10px; }
     .save-btn { background:var(--blue); color:#fff; }
     .cancel-btn { background:#e5e5ea; color:var(--txt); }
     .feedback { margin-top:8px; font-size:13px; color:var(--easy-txt); min-height:18px; }
@@ -115,12 +118,41 @@
   </div>
   <div class="tools">
     <button class="primary-tool" type="button" onclick="toggleAddPanel()">+ Ajouter une carte</button>
+    <button class="primary-tool" id="editBtn" type="button" onclick="toggleEditPanel()">Modifier la carte</button>
     <label>Importer TSV<input type="file" accept=".tsv,.txt,.csv" onchange="importTSV(event)"></label>
     <button type="button" onclick="exportJSON()">Exporter progression</button>
     <button type="button" onclick="resetAll()">Réinitialiser</button>
   </div>
 
-  <div class="add-panel is-hidden" id="addPanel">
+  <div class="panel is-hidden" id="editPanel">
+    <div class="panel-head">
+      <h2>Modifier la carte active</h2>
+      <button class="mini-btn" type="button" onclick="regenerateEditExample()">Régénérer phrase EN</button>
+    </div>
+    <div class="field">
+      <label for="editEn">Anglais</label>
+      <input id="editEn" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editFr">Français</label>
+      <input id="editFr" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editNote">Commentaire / exemple / racine</label>
+      <input id="editNote" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editExample">Phrase d'exemple audio (EN)</label>
+      <input id="editExample" type="text" autocomplete="off" />
+    </div>
+    <div class="panel-actions">
+      <button class="cancel-btn" type="button" onclick="toggleEditPanel(false)">Fermer</button>
+      <button class="save-btn" type="button" onclick="saveEditCard()">Enregistrer</button>
+    </div>
+    <div class="feedback" id="editFeedback"></div>
+  </div>
+
+  <div class="panel is-hidden" id="addPanel">
     <h2>Nouvelle carte (EN → FR puis FR → EN)</h2>
     <div class="field">
       <label for="newEn">Anglais</label>
@@ -134,7 +166,7 @@
       <label for="newNote">Commentaire / exemple / racine (auto si vide)</label>
       <input id="newNote" type="text" placeholder="Laisse vide pour générer un repère auto, ou écris le tien" autocomplete="off" />
     </div>
-    <div class="add-actions">
+    <div class="panel-actions">
       <button class="cancel-btn" type="button" onclick="toggleAddPanel(false)">Fermer</button>
       <button class="save-btn" type="button" onclick="addCard()">Ajouter à la deck</button>
     </div>
@@ -232,8 +264,8 @@
       const w = words[0];
       let hint = "";
       if (/^en-/.test(key) || /en$/.test(key)) hint = "Préfixe/suffixe en- (rendre / mettre en action).";
-      else if (/tion$|sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
-      else if (/able$|ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
+      else if (/tion$\vert{}sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
+      else if (/able$\vert{}ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
       else if (/ly$/.test(key)) hint = "Adverbe de manière (-ly).";
       return 'Ex. : « I need to use "' + w + '" in context. »' + (hint ? " • " + hint : "");
     }
@@ -255,7 +287,8 @@
       const en = String(item && item[0] || "").trim();
       const fr = String(item && item[1] || "").trim();
       const note = String(item && item[2] || "").trim() || autoNote(en, fr);
-      return [en, fr, note];
+      const example = String(item && item[3] || "").trim() || buildExampleSentence(en);
+      return [en, fr, note, example];
     }).filter(p => p[0] && p[1]);
   }
 
@@ -267,7 +300,8 @@
       const fr = String(parts[1] || "").trim();
       if (!en || !fr) return null;
       const note = String(parts[2] || "").trim() || autoNote(en, fr);
-      return [en, fr, note];
+      const example = String(parts[3] || "").trim() || buildExampleSentence(en);
+      return [en, fr, note, example];
     }).filter(Boolean);
   }
 
@@ -453,319 +487,4 @@
 
   window.askGemini = function () {
     if (!current) return;
-    const prompt = buildGeminiPrompt();
-    const status = document.getElementById("geminiStatus");
-    const openGemini = () => window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(prompt).then(() => {
-        status.textContent = "Contexte copié — colle-le (Cmd+V) dans Gemini.";
-        openGemini();
-      }).catch(() => {
-        status.textContent = "Ouverture de Gemini (copie manuelle si besoin).";
-        openGemini();
-      });
-    } else {
-      status.textContent = "Ouverture de Gemini.";
-      openGemini();
-    }
-  };
-
-  function getDailyCount(key) {
-    if (dailyStore.date !== todayStr(0)) {
-      dailyStore = { date: todayStr(0), counts: {} };
-      try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
-    }
-    return dailyStore.counts[key] || 0;
-  }
-
-  function incrementDailyCount(key) {
-    const nextCount = getDailyCount(key) + 1;
-    dailyStore.counts[key] = nextCount;
-    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
-    return nextCount;
-  }
-
-  function savePairs() {
-    try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch {}
-  }
-
-  function updateStatsLabel() {
-    const today = todayStr(0);
-    const scheduledCount = pairs.filter(([en, fr]) => getCardState(cardKey(en, fr)).next > today).length;
-    const activeCount = current ? 1 : 0;
-    const tag = bonusMode ? " • bonus" : "";
-    document.getElementById("stats").textContent = (queue.length + activeCount) + " dues • " + scheduledCount + " planifiées • " + pairs.length + " cartes" + tag;
-  }
-
-  function buildQueue() {
-    bonusMode = false;
-    const today = todayStr(0);
-    queue = [];
-    for (const [en, fr, note] of pairs) {
-      const key = cardKey(en, fr);
-      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
-      const st = getCardState(key);
-      if (st.next <= today) {
-        const isEnToFr = st.dir === "EN→FR";
-        queue.push({
-          key,
-          en,
-          fr,
-          dir: st.dir,
-          q: isEnToFr ? en : fr,
-          a: isEnToFr ? fr : en,
-          note: note || autoNote(en, fr),
-          example: buildExampleSentence(en),
-          box: st.box
-        });
-      }
-    }
-    queue.sort(() => Math.random() - 0.5);
-    nextCard();
-  }
-
-  window.startBonusSession = function (count) {
-    const n = count || 5;
-    const today = todayStr(0);
-    let candidates = [];
-
-    for (const [en, fr, note] of pairs) {
-      const key = cardKey(en, fr);
-      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
-      const st = getCardState(key);
-      const isEnToFr = st.dir === "EN→FR";
-      candidates.push({
-        key,
-        en,
-        fr,
-        dir: st.dir,
-        q: isEnToFr ? en : fr,
-        a: isEnToFr ? fr : en,
-        note: note || autoNote(en, fr),
-        example: buildExampleSentence(en),
-        box: st.box,
-        dueRank: st.next <= today ? 0 : 1
-      });
-    }
-
-    if (!candidates.length) {
-      for (const [en, fr, note] of pairs) {
-        const key = cardKey(en, fr);
-        const st = getCardState(key);
-        const isEnToFr = st.dir === "EN→FR";
-        candidates.push({
-          key,
-          en,
-          fr,
-          dir: st.dir,
-          q: isEnToFr ? en : fr,
-          a: isEnToFr ? fr : en,
-          note: note || autoNote(en, fr),
-          example: buildExampleSentence(en),
-          box: st.box,
-          dueRank: st.next <= today ? 0 : 1
-        });
-      }
-    }
-
-    candidates.sort((x, y) => (x.dueRank - y.dueRank) || (x.box - y.box) || (Math.random() - 0.5));
-    bonusMode = true;
-    queue = candidates.slice(0, n);
-    nextCard();
-  };
-
-  function nextCard() {
-    stopSpeech();
-    revealed = false;
-    setHidden(document.getElementById("step2"), true);
-    setHidden(document.getElementById("step1"), false);
-    setHidden(document.getElementById("doneActions"), true);
-    setHidden(document.getElementById("hr"), true);
-    document.getElementById("a").textContent = "";
-    const noteEl = document.getElementById("note");
-    setHidden(noteEl, true);
-    noteEl.textContent = "";
-    const audioBox = document.getElementById("audioBox");
-    setHidden(audioBox, true);
-    document.getElementById("audioSentence").textContent = "";
-    const speakBtn = document.getElementById("speakBtn");
-    speakBtn.disabled = false;
-    speakBtn.textContent = "\uD83D\uDD0A Écouter la phrase";
-    setHidden(document.getElementById("geminiBox"), true);
-    document.getElementById("geminiQuestion").value = "";
-    document.getElementById("geminiStatus").textContent = "";
-
-    if (!queue.length) {
-      current = null;
-      document.getElementById("dir").textContent = "Terminé";
-      document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (1 passage max / carte / jour).";
-      document.getElementById("meta").textContent = "0 restante";
-      setHidden(document.getElementById("step1"), true);
-      setHidden(document.getElementById("doneActions"), false);
-      updateStatsLabel();
-      return;
-    }
-    current = queue.shift();
-    document.getElementById("dir").textContent = current.dir;
-    document.getElementById("q").textContent = current.q;
-    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + (bonusMode ? " • bonus" : " • 1/jour");
-    updateStatsLabel();
-  }
-
-  window.reveal = function () {
-    if (!current || revealed) return;
-    revealed = true;
-    setHidden(document.getElementById("hr"), false);
-    document.getElementById("a").textContent = current.a;
-    const noteEl = document.getElementById("note");
-    if (current.note) {
-      noteEl.textContent = current.note;
-      setHidden(noteEl, false);
-    } else {
-      setHidden(noteEl, true);
-    }
-    document.getElementById("audioSentence").textContent = "« " + current.example + " »";
-    setHidden(document.getElementById("audioBox"), false);
-    setHidden(document.getElementById("geminiBox"), false);
-    populateVoices();
-    setHidden(document.getElementById("step1"), true);
-    setHidden(document.getElementById("step2"), false);
-  };
-
-  window.grade = function (rating) {
-    if (!current) return;
-    incrementDailyCount(current.key);
-    const currentBox = current.box || 0;
-
-    if (rating === "again") {
-      progress[current.key] = { box: 0, next: todayStr(1), dir: "EN→FR" };
-    } else if (rating === "hard") {
-      const nextBox = currentBox;
-      const days = SCHEDULES.hard[nextBox];
-      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "EN→FR" };
-    } else {
-      const delta = rating === "easy" ? 2 : 1;
-      const nextBox = Math.min(currentBox + delta, MAX_BOX);
-      const days = SCHEDULES[rating][nextBox];
-      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "FR→EN" };
-    }
-
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
-    nextCard();
-  };
-
-  window.toggleAddPanel = function (forceState) {
-    const panel = document.getElementById("addPanel");
-    const nextOpen = typeof forceState === "boolean" ? forceState : panel.classList.contains("is-hidden");
-    setHidden(panel, !nextOpen);
-    document.getElementById("addFeedback").textContent = "";
-    if (nextOpen) document.getElementById("newEn").focus();
-  };
-
-  window.addCard = function () {
-    const enInput = document.getElementById("newEn");
-    const frInput = document.getElementById("newFr");
-    const noteInput = document.getElementById("newNote");
-    const feedback = document.getElementById("addFeedback");
-    const en = enInput.value.trim();
-    const fr = frInput.value.trim();
-    const note = noteInput.value.trim() || autoNote(en, fr);
-
-    feedback.classList.remove("err");
-    if (!en || !fr) {
-      feedback.classList.add("err");
-      feedback.textContent = "Renseigne l'anglais et le français.";
-      return;
-    }
-
-    const exists = pairs.some(p => p[0].toLowerCase() === en.toLowerCase() && p[1].toLowerCase() === fr.toLowerCase());
-    if (exists) {
-      feedback.classList.add("err");
-      feedback.textContent = "Cette carte existe déjà dans la liste.";
-      return;
-    }
-
-    pairs.push([en, fr, note]);
-    savePairs();
-
-    const key = cardKey(en, fr);
-    progress[key] = { box: 0, next: todayStr(0), dir: "EN→FR" };
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
-
-    const cardObj = {
-      key,
-      en,
-      fr,
-      dir: "EN→FR",
-      q: en,
-      a: fr,
-      note,
-      example: buildExampleSentence(en),
-      box: 0
-    };
-    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, cardObj);
-
-    if (!current) nextCard();
-    else updateStatsLabel();
-
-    enInput.value = "";
-    frInput.value = "";
-    noteInput.value = "";
-    enInput.focus();
-    feedback.textContent = "Ajouté : " + en + " ↔ " + fr + " (commence en EN → FR).";
-  };
-
-  document.getElementById("newNote").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") window.addCard();
-  });
-
-  document.getElementById("geminiQuestion").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") window.askGemini();
-  });
-
-  window.importTSV = function (e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
-      pairs = normalizePairs(parseTSV(reader.result));
-      savePairs();
-      buildQueue();
-    };
-    reader.readAsText(file);
-  };
-
-  window.exportJSON = function () {
-    const blob = new Blob([JSON.stringify({ pairs, progress, daily: dailyStore }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "progression_anglais_iphone.json";
-    a.click();
-  };
-
-  window.resetAll = function () {
-    if (!confirm("Effacer toute la progression sur cet iPhone ?")) return;
-    progress = {};
-    dailyStore = { date: todayStr(0), counts: {} };
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
-    } catch {}
-    buildQueue();
-  };
-
-  try {
-    if ("speechSynthesis" in window) {
-      populateVoices();
-      window.speechSynthesis.onvoiceschanged = populateVoices;
-    }
-    buildQueue();
-  } catch (err) {
-    document.getElementById("dir").textContent = "Erreur";
-    document.getElementById("q").textContent = err && err.message ? err.message : String(err);
-  }
-})();
-</script>
-</body>
-</html>
+    const
