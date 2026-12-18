@@ -1,4 +1,288 @@
-function voiceQualityScore(voice) {
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Révision Anglais SRS</title>
+  <style>
+    :root {
+      --bg:#f5f5f7; --card:#fff; --txt:#1d1d1f; --muted:#6e6e73; --blue:#0066cc; --border:#d2d2d7;
+      --again-bg:#ffe5e8; --again-txt:#d70015;
+      --hard-bg:#fff0df; --hard-txt:#c95600;
+      --good-bg:#fff8db; --good-txt:#8f6d00;
+      --easy-bg:#e3f6e8; --easy-txt:#1e7e34;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; background:var(--bg); color:var(--txt); padding:20px 16px 48px; }
+    .wrap { max-width:620px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); margin-bottom:12px; gap:8px; flex-wrap:wrap; }
+    .card { background:var(--card); border-radius:18px; padding:28px 20px; min-height:220px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.06); }
+    .dir { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:10px; }
+    .q { font-size:22px; font-weight:700; line-height:1.35; }
+    .hr { width:60%; height:1px; background:#e5e5ea; margin:18px 0; }
+    .a { font-size:18px; color:var(--blue); line-height:1.35; min-height:26px; }
+    .note { margin-top:12px; padding:10px 14px; border-radius:12px; background:#f2f5f9; color:#3a3a3c; font-size:14px; line-height:1.45; max-width:100%; font-style:italic; }
+    .audio-box { margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+    .audio-sentence { font-size:14px; color:#1d1d1f; background:#eef4ff; border-radius:10px; padding:8px 12px; max-width:100%; }
+    .audio-controls { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
+    .speak-btn { background:#e8f1fc; color:var(--blue); padding:9px 14px; border-radius:10px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+    .speak-btn:disabled { opacity:.55; cursor:default; }
+    .voice-select { border:1px solid var(--border); background:#fff; color:var(--txt); border-radius:10px; padding:8px 10px; font-size:13px; max-width:240px; }
+    .voice-hint { font-size:12px; color:var(--muted); }
+    .btns { display:flex; gap:12px; margin-top:18px; }
+    .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
+    @media (max-width: 460px) {
+      .btns-4 { grid-template-columns:repeat(2, 1fr); gap:10px; }
+    }
+    button { border:0; border-radius:14px; padding:14px 10px; font-size:15px; font-weight:600; cursor:pointer; }
+    .show { width:100%; background:var(--blue); color:#fff; }
+    .again { background:var(--again-bg); color:var(--again-txt); }
+    .hard { background:var(--hard-bg); color:var(--hard-txt); }
+    .good { background:var(--good-bg); color:var(--good-txt); }
+    .easy { background:var(--easy-bg); color:var(--easy-txt); }
+    .done-actions { margin-top:14px; display:flex; justify-content:center; }
+    .done-actions button { background:#dcebff; color:var(--blue); padding:13px 18px; font-size:15px; }
+    .tools { display:flex; gap:8px; margin-top:20px; flex-wrap:wrap; }
+    .tools label, .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; }
+    .tools .primary-tool { background:#dcebff; color:var(--blue); font-weight:600; }
+    input[type=file] { display:none; }
+    .add-panel { margin-top:14px; background:var(--card); border-radius:16px; padding:16px; box-shadow:0 4px 18px rgba(0,0,0,.05); }
+    .add-panel h2 { margin:0 0 12px; font-size:15px; }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    .field label { font-size:12px; color:var(--muted); font-weight:600; }
+    .field input { border:1px solid var(--border); border-radius:10px; padding:11px 12px; font-size:15px; font-family:inherit; }
+    .add-actions { display:flex; gap:8px; margin-top:12px; }
+    .add-actions button { padding:11px 14px; font-size:14px; border-radius:10px; }
+    .save-btn { background:var(--blue); color:#fff; }
+    .cancel-btn { background:#e5e5ea; color:var(--txt); }
+    .feedback { margin-top:8px; font-size:13px; color:var(--easy-txt); min-height:18px; }
+    .feedback.err { color:var(--again-txt); }
+    .is-hidden { display:none !important; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span id="meta">Chargement…</span>
+    <span id="stats"></span>
+  </div>
+  <div class="card">
+    <div class="dir" id="dir"></div>
+    <div class="q" id="q"></div>
+    <div class="hr is-hidden" id="hr"></div>
+    <div class="a" id="a"></div>
+    <div class="note is-hidden" id="note"></div>
+    <div class="audio-box is-hidden" id="audioBox">
+      <div class="audio-sentence" id="audioSentence"></div>
+      <div class="audio-controls">
+        <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
+        <select class="voice-select" id="voiceSelect" aria-label="Voix anglaise" onchange="saveVoicePreference()"></select>
+      </div>
+      <div class="voice-hint" id="voiceHint"></div>
+    </div>
+  </div>
+  <div class="btns" id="step1">
+    <button class="show" type="button" onclick="reveal()">Voir la réponse</button>
+  </div>
+  <div class="btns-4 is-hidden" id="step2">
+    <button class="again" type="button" onclick="grade('again')">Revoir</button>
+    <button class="hard" type="button" onclick="grade('hard')">Difficile</button>
+    <button class="good" type="button" onclick="grade('good')">Bien</button>
+    <button class="easy" type="button" onclick="grade('easy')">Parfait</button>
+  </div>
+  <div class="done-actions is-hidden" id="doneActions">
+    <button type="button" onclick="startBonusSession(5)">Refaire 5 cartes</button>
+  </div>
+  <div class="tools">
+    <button class="primary-tool" type="button" onclick="toggleAddPanel()">+ Ajouter une carte</button>
+    <label>Importer TSV<input type="file" accept=".tsv,.txt,.csv" onchange="importTSV(event)"></label>
+    <button type="button" onclick="exportJSON()">Exporter progression</button>
+    <button type="button" onclick="resetAll()">Réinitialiser</button>
+  </div>
+
+  <div class="add-panel is-hidden" id="addPanel">
+    <h2>Nouvelle carte (EN → FR puis FR → EN)</h2>
+    <div class="field">
+      <label for="newEn">Anglais</label>
+      <input id="newEn" type="text" placeholder="Ex. : cut corners" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="newFr">Français</label>
+      <input id="newFr" type="text" placeholder="Ex. : rogner sur la qualité / bâcler" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="newNote">Commentaire / exemple / racine (auto si vide)</label>
+      <input id="newNote" type="text" placeholder="Laisse vide pour générer un repère auto, ou écris le tien" autocomplete="off" />
+    </div>
+    <div class="add-actions">
+      <button class="cancel-btn" type="button" onclick="toggleAddPanel(false)">Fermer</button>
+      <button class="save-btn" type="button" onclick="addCard()">Ajouter à la deck</button>
+    </div>
+    <div class="feedback" id="addFeedback"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const SCHEDULES = {
+    hard: [1, 2, 5, 10, 20, 35, 60],
+    good: [1, 3, 7, 14, 30, 60, 60],
+    easy: [3, 7, 14, 30, 60, 60, 60]
+  };
+  const MAX_BOX = 6;
+  const MAX_DAILY_REVIEWS = 1;
+  const STORAGE_KEY = "srs_en_fr_v2";
+  const PAIRS_KEY = "srs_en_fr_pairs_v2";
+  const DAILY_KEY = "srs_en_fr_daily_v2";
+  const VOICE_KEY = "srs_en_fr_voice_v1";
+
+  const DEFAULT_CARDS = [
+    [
+      "Are you all settled in?",
+      "Est-ce que tu es bien installé ?",
+      "Ex. : « Are you all settled in at the hotel? » • Sens : avoir fini de s'installer et se sentir à l'aise.",
+      "Are you all settled in at the studio yet?"
+    ],
+    [
+      "It always ends up sticking / sinking in!",
+      "Ça finit toujours par rentrer !",
+      "Métaphore de l'empreinte/absorption : « sink in » = pénétrer lentement dans l'esprit.",
+      "After a few weeks in the mix, it always ends up sinking in."
+    ],
+    [
+      "It so happened that",
+      "Il se trouve que",
+      "Tour idiomatique (so + verbe) ; plus courant à l'écrit ou en récit qu'à l'oral spontané.",
+      "It so happened that the director was already in the room."
+    ],
+    [
+      "It sits better with me",
+      "Ça me convient mieux / ça passe mieux",
+      "Racine/image : « sit » = reposer ; l'idée « passe » mieux et paraît plus juste.",
+      "That cut sits better with me than the first version."
+    ],
+    [
+      "Endorse",
+      "Approuver / soutenir",
+      "Racine latine dorsum (dos) : littéralement « mettre sur le dos », donc avaliser / cautionner.",
+      "I can easily endorse that sound design choice."
+    ],
+    [
+      "Don't pull my leg!",
+      "Ne te paye pas ma tête !",
+      "Expression familière : « pull someone's leg » = faire marcher / charrier quelqu'un.",
+      "Wait, you finished the conform early? Don't pull my leg!"
+    ]
+  ];
+
+  const DEFAULT_NOTES = Object.fromEntries(DEFAULT_CARDS.map(([en, , note]) => [en.toLowerCase(), note]));
+  const DEFAULT_SENTENCES = Object.fromEntries(DEFAULT_CARDS.map(([en, , , ex]) => [en.toLowerCase(), ex]));
+
+  function setHidden(el, hidden) {
+    if (!el) return;
+    el.classList.toggle("is-hidden", Boolean(hidden));
+  }
+
+  function safeJSONParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function buildExampleSentence(en) {
+    const clean = String(en || "").trim();
+    const lower = clean.toLowerCase();
+    if (DEFAULT_SENTENCES[lower]) return DEFAULT_SENTENCES[lower];
+    if (/[?.!]$/.test(clean)) return clean;
+    const slashChoice = clean.split("/")[0].trim();
+    if (slashChoice.split(/\s+/).length === 1) {
+      return 'In our conversation yesterday, someone used the word "' + slashChoice + '" naturally.';
+    }
+    return 'Try working "' + slashChoice + '" into your next reply.';
+  }
+
+  function autoNote(en, fr) {
+    const key = String(en || "").trim().toLowerCase();
+    if (DEFAULT_NOTES[key]) return DEFAULT_NOTES[key];
+    const cleanEn = String(en || "").trim().replace(/[.!?]+$/, "");
+    const words = cleanEn.split(/\s+/);
+    if (words.length === 1) {
+      const w = words[0];
+      let hint = "";
+      if (/^en-/.test(key) || /en$/.test(key)) hint = "Préfixe/suffixe en- (rendre / mettre en action).";
+      else if (/tion$|sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
+      else if (/able$|ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
+      else if (/ly$/.test(key)) hint = "Adverbe de manière (-ly).";
+      return 'Ex. : « I need to use "' + w + '" in context. »' + (hint ? " • " + hint : "");
+    }
+    return "Ex. : « " + cleanEn + ". » • Réflexe : associer « " + cleanEn + " » à « " + fr + " ».";
+  }
+
+  function todayStr(offsetDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function cardKey(en, fr) {
+    return en + "::" + fr;
+  }
+
+  function normalizePairs(list) {
+    return (Array.isArray(list) ? list : []).map(item => {
+      const en = String(item && item[0] || "").trim();
+      const fr = String(item && item[1] || "").trim();
+      const note = String(item && item[2] || "").trim() || autoNote(en, fr);
+      return [en, fr, note];
+    }).filter(p => p[0] && p[1]);
+  }
+
+  function parseTSV(text) {
+    return String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+      const sep = l.indexOf("\t") !== -1 ? "\t" : ";";
+      const parts = l.split(sep);
+      const en = String(parts[0] || "").trim();
+      const fr = String(parts[1] || "").trim();
+      if (!en || !fr) return null;
+      const note = String(parts[2] || "").trim() || autoNote(en, fr);
+      return [en, fr, note];
+    }).filter(Boolean);
+  }
+
+  let progress = safeJSONParse(STORAGE_KEY, {});
+  if (!progress || typeof progress !== "object") progress = {};
+
+  let storedPairs = safeJSONParse(PAIRS_KEY, null);
+  let pairs = normalizePairs(storedPairs || DEFAULT_CARDS);
+  if (!pairs.length) pairs = normalizePairs(DEFAULT_CARDS);
+
+  let dailyStore = safeJSONParse(DAILY_KEY, {});
+  if (!dailyStore || dailyStore.date !== todayStr(0) || typeof dailyStore.counts !== "object") {
+    dailyStore = { date: todayStr(0), counts: {} };
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+  }
+
+  let selectedVoiceURI = "";
+  try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch {}
+
+  let queue = [], current = null, revealed = false, bonusMode = false;
+
+  function getCardState(key) {
+    const today = todayStr(0);
+    const raw = progress[key];
+    if (!raw || typeof raw !== "object") {
+      return { box: 0, next: today, dir: "EN→FR" };
+    }
+    return {
+      box: Number.isFinite(raw.box) ? raw.box : 0,
+      next: raw.next || today,
+      dir: raw.dir === "FR→EN" ? "FR→EN" : "EN→FR"
+    };
+  }
+
+  function voiceQualityScore(voice) {
     const name = (voice.name || "").toLowerCase();
     const uri = (voice.voiceURI || "").toLowerCase();
     const lang = (voice.lang || "").toLowerCase();
@@ -68,6 +352,20 @@ function voiceQualityScore(voice) {
     }
   }
 
+  window.saveVoicePreference = function () {
+    const sel = document.getElementById("voiceSelect");
+    if (!sel) return;
+    selectedVoiceURI = sel.value;
+    try { localStorage.setItem(VOICE_KEY, selectedVoiceURI); } catch {}
+    populateVoices();
+  };
+
+  function stopSpeech() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch {}
+  }
+
   function launchUtterance(text, voice) {
     const utter = new SpeechSynthesisUtterance(text);
     if (voice) {
@@ -90,3 +388,294 @@ function voiceQualityScore(voice) {
     utter.onerror = restore;
     window.speechSynthesis.speak(utter);
   }
+
+  window.speakExample = function () {
+    if (!current || !current.example) return;
+    if (!("speechSynthesis" in window)) {
+      alert("La synthèse vocale n'est pas disponible sur ce navigateur.");
+      return;
+    }
+    stopSpeech();
+    populateVoices();
+    const enVoices = getEnglishVoices();
+    const chosen = enVoices.find(v => v.voiceURI === (document.getElementById("voiceSelect").value || selectedVoiceURI)) || enVoices[0];
+
+    if (!chosen) {
+      setTimeout(() => {
+        populateVoices();
+        const retryVoices = getEnglishVoices();
+        launchUtterance(current.example, retryVoices[0] || null);
+      }, 150);
+      return;
+    }
+    launchUtterance(current.example, chosen);
+  };
+
+  function getDailyCount(key) {
+    if (dailyStore.date !== todayStr(0)) {
+      dailyStore = { date: todayStr(0), counts: {} };
+      try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+    }
+    return dailyStore.counts[key] || 0;
+  }
+
+  function incrementDailyCount(key) {
+    const nextCount = getDailyCount(key) + 1;
+    dailyStore.counts[key] = nextCount;
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+    return nextCount;
+  }
+
+  function savePairs() {
+    try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch {}
+  }
+
+  function updateStatsLabel() {
+    const today = todayStr(0);
+    const scheduledCount = pairs.filter(([en, fr]) => getCardState(cardKey(en, fr)).next > today).length;
+    const activeCount = current ? 1 : 0;
+    const tag = bonusMode ? " • bonus" : "";
+    document.getElementById("stats").textContent = (queue.length + activeCount) + " dues • " + scheduledCount + " planifiées • " + pairs.length + " cartes" + tag;
+  }
+
+  function buildQueue() {
+    bonusMode = false;
+    const today = todayStr(0);
+    queue = [];
+    for (const [en, fr, note] of pairs) {
+      const key = cardKey(en, fr);
+      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
+      const st = getCardState(key);
+      if (st.next <= today) {
+        const isEnToFr = st.dir === "EN→FR";
+        queue.push({
+          key,
+          en,
+          fr,
+          dir: st.dir,
+          q: isEnToFr ? en : fr,
+          a: isEnToFr ? fr : en,
+          note: note || autoNote(en, fr),
+          example: buildExampleSentence(en),
+          box: st.box
+        });
+      }
+    }
+    queue.sort(() => Math.random() - 0.5);
+    nextCard();
+  }
+
+  window.startBonusSession = function (count) {
+    const n = count || 5;
+    const today = todayStr(0);
+    const candidates = [];
+    for (const [en, fr, note] of pairs) {
+      const key = cardKey(en, fr);
+      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
+      const st = getCardState(key);
+      const isEnToFr = st.dir === "EN→FR";
+      candidates.push({
+        key,
+        en,
+        fr,
+        dir: st.dir,
+        q: isEnToFr ? en : fr,
+        a: isEnToFr ? fr : en,
+        note: note || autoNote(en, fr),
+        example: buildExampleSentence(en),
+        box: st.box,
+        dueRank: st.next <= today ? 0 : 1
+      });
+    }
+    candidates.sort((x, y) => (x.dueRank - y.dueRank) || (x.box - y.box) || (Math.random() - 0.5));
+    bonusMode = true;
+    queue = candidates.slice(0, n);
+    nextCard();
+  };
+
+  function nextCard() {
+    stopSpeech();
+    revealed = false;
+    setHidden(document.getElementById("step2"), true);
+    setHidden(document.getElementById("step1"), false);
+    setHidden(document.getElementById("doneActions"), true);
+    setHidden(document.getElementById("hr"), true);
+    document.getElementById("a").textContent = "";
+    const noteEl = document.getElementById("note");
+    setHidden(noteEl, true);
+    noteEl.textContent = "";
+    const audioBox = document.getElementById("audioBox");
+    setHidden(audioBox, true);
+    document.getElementById("audioSentence").textContent = "";
+    const speakBtn = document.getElementById("speakBtn");
+    speakBtn.disabled = false;
+    speakBtn.textContent = "\uD83D\uDD0A Écouter la phrase";
+
+    if (!queue.length) {
+      current = null;
+      document.getElementById("dir").textContent = "Terminé";
+      document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (1 passage max / carte / jour).";
+      document.getElementById("meta").textContent = "0 restante";
+      setHidden(document.getElementById("step1"), true);
+      setHidden(document.getElementById("doneActions"), false);
+      updateStatsLabel();
+      return;
+    }
+    current = queue.shift();
+    document.getElementById("dir").textContent = current.dir;
+    document.getElementById("q").textContent = current.q;
+    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + " • 1/jour";
+    updateStatsLabel();
+  }
+
+  window.reveal = function () {
+    if (!current || revealed) return;
+    revealed = true;
+    setHidden(document.getElementById("hr"), false);
+    document.getElementById("a").textContent = current.a;
+    const noteEl = document.getElementById("note");
+    if (current.note) {
+      noteEl.textContent = current.note;
+      setHidden(noteEl, false);
+    } else {
+      setHidden(noteEl, true);
+    }
+    document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    setHidden(document.getElementById("audioBox"), false);
+    populateVoices();
+    setHidden(document.getElementById("step1"), true);
+    setHidden(document.getElementById("step2"), false);
+  };
+
+  window.grade = function (rating) {
+    if (!current) return;
+    incrementDailyCount(current.key);
+    const currentBox = current.box || 0;
+
+    if (rating === "again") {
+      progress[current.key] = { box: 0, next: todayStr(1), dir: "EN→FR" };
+    } else if (rating === "hard") {
+      const nextBox = currentBox;
+      const days = SCHEDULES.hard[nextBox];
+      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "EN→FR" };
+    } else {
+      const delta = rating === "easy" ? 2 : 1;
+      const nextBox = Math.min(currentBox + delta, MAX_BOX);
+      const days = SCHEDULES[rating][nextBox];
+      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "FR→EN" };
+    }
+
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+    nextCard();
+  };
+
+  window.toggleAddPanel = function (forceState) {
+    const panel = document.getElementById("addPanel");
+    const nextOpen = typeof forceState === "boolean" ? forceState : panel.classList.contains("is-hidden");
+    setHidden(panel, !nextOpen);
+    document.getElementById("addFeedback").textContent = "";
+    if (nextOpen) document.getElementById("newEn").focus();
+  };
+
+  window.addCard = function () {
+    const enInput = document.getElementById("newEn");
+    const frInput = document.getElementById("newFr");
+    const noteInput = document.getElementById("newNote");
+    const feedback = document.getElementById("addFeedback");
+    const en = enInput.value.trim();
+    const fr = frInput.value.trim();
+    const note = noteInput.value.trim() || autoNote(en, fr);
+
+    feedback.classList.remove("err");
+    if (!en || !fr) {
+      feedback.classList.add("err");
+      feedback.textContent = "Renseigne l'anglais et le français.";
+      return;
+    }
+
+    const exists = pairs.some(p => p[0].toLowerCase() === en.toLowerCase() && p[1].toLowerCase() === fr.toLowerCase());
+    if (exists) {
+      feedback.classList.add("err");
+      feedback.textContent = "Cette carte existe déjà dans la liste.";
+      return;
+    }
+
+    pairs.push([en, fr, note]);
+    savePairs();
+
+    const key = cardKey(en, fr);
+    progress[key] = { box: 0, next: todayStr(0), dir: "EN→FR" };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+
+    const cardObj = {
+      key,
+      en,
+      fr,
+      dir: "EN→FR",
+      q: en,
+      a: fr,
+      note,
+      example: buildExampleSentence(en),
+      box: 0
+    };
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, cardObj);
+
+    if (!current) nextCard();
+    else updateStatsLabel();
+
+    enInput.value = "";
+    frInput.value = "";
+    noteInput.value = "";
+    enInput.focus();
+    feedback.textContent = "Ajouté : " + en + " ↔ " + fr + " (commence en EN → FR).";
+  };
+
+  document.getElementById("newNote").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") window.addCard();
+  });
+
+  window.importTSV = function (e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      pairs = normalizePairs(parseTSV(reader.result));
+      savePairs();
+      buildQueue();
+    };
+    reader.readAsText(file);
+  };
+
+  window.exportJSON = function () {
+    const blob = new Blob([JSON.stringify({ pairs, progress, daily: dailyStore }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "progression_anglais_iphone.json";
+    a.click();
+  };
+
+  window.resetAll = function () {
+    if (!confirm("Effacer toute la progression sur cet iPhone ?")) return;
+    progress = {};
+    dailyStore = { date: todayStr(0), counts: {} };
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+    } catch {}
+    buildQueue();
+  };
+
+  try {
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+    buildQueue();
+  } catch (err) {
+    document.getElementById("dir").textContent = "Erreur";
+    document.getElementById("q").textContent = err && err.message ? err.message : String(err);
+  }
+})();
+</script>
+</body>
+</html>
