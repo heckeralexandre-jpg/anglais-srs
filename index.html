@@ -176,8 +176,8 @@
 <script>
 (function () {
   var SCHEDULES = { hard:[1,2,5,10,20,35,60], good:[1,3,7,14,30,60,60], easy:[3,7,14,30,60,60,60] };
-  var MAX_BOX = 6, MAX_DAILY_REVIEWS = 1, MAX_NEW_PER_SESSION = 8;
-  var STORAGE_KEY = "srs_en_fr_v2", PAIRS_KEY = "srs_en_fr_pairs_v2", DAILY_KEY = "srs_en_fr_daily_v2", VOICE_KEY = "srs_en_fr_voice_v1";
+  var MAX_BOX = 6, MAX_DAILY_REVIEWS = 1, RECENT_WINDOW = 25;
+  var STORAGE_KEY = "srs_en_fr_v3", PAIRS_KEY = "srs_en_fr_pairs_v3", DAILY_KEY = "srs_en_fr_daily_v3", RECENT_KEY = "srs_en_fr_recent_v3", VOICE_KEY = "srs_en_fr_voice_v1";
 
   var DEFAULT_CARDS = [
     ["Are you all settled in?", "Est-ce que tu es bien installé ?", "Ex. : « Are you all settled in at the hotel? » • Sens : avoir fini de s'installer.", "Are you all settled in at the studio yet?"],
@@ -204,7 +204,9 @@
     var day = String(d.getDate()).padStart(2, "0");
     return y + "-" + m + "-" + day;
   }
-  function cardKey(en, fr) { return String(en || "").trim() + "::" + String(fr || "").trim(); }
+  function cardKey(en, fr) {
+    return String(en || "").trim().toLowerCase().replace(/\s+/g, " ") + "::" + String(fr || "").trim().toLowerCase().replace(/\s+/g, " ");
+  }
 
   function shuffle(arr) {
     var a = arr.slice();
@@ -234,13 +236,20 @@
 
   function normalizePairs(list) {
     if (!Array.isArray(list)) return [];
-    return list.map(function (item) {
+    var seenKeys = {}, out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
       var en = String((item && item[0]) || "").trim();
       var fr = String((item && item[1]) || "").trim();
+      if (!en || !fr) continue;
+      var k = cardKey(en, fr);
+      if (seenKeys[k]) continue;
+      seenKeys[k] = true;
       var note = String((item && item[2]) || "").trim() || autoNote(en, fr);
       var ex = String((item && item[3]) || "").trim() || buildExampleSentence(en);
-      return [en, fr, note, ex];
-    }).filter(function (p) { return p[0] && p[1]; });
+      out.push([en, fr, note, ex]);
+    }
+    return out;
   }
 
   function parseTSV(text) {
@@ -262,11 +271,13 @@
     dailyStore = { date: todayStr(0), counts: {} };
     try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
   }
+  var recentKeys = safeJSONParse(RECENT_KEY, []);
+  if (!Array.isArray(recentKeys)) recentKeys = [];
+
   var selectedVoiceURI = "";
   try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch (e) {}
 
   var queue = [], current = null, revealed = false, bonusMode = false;
-  var sessionSeen = {};
 
   function getCardState(key) {
     var today = todayStr(0), raw = progress[key];
@@ -354,13 +365,25 @@
     dailyStore.counts[k] = getDailyCount(k) + 1;
     try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
   }
+  function pushRecent(k) {
+    recentKeys = recentKeys.filter(function (x) { return x !== k; });
+    recentKeys.push(k);
+    if (recentKeys.length > RECENT_WINDOW) recentKeys = recentKeys.slice(-RECENT_WINDOW);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (e) {}
+  }
+  function recentRank(k) {
+    var idx = recentKeys.indexOf(k);
+    return idx === -1 ? 0 : (recentKeys.length - idx);
+  }
+
   function savePairs() { try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch (e) {} }
   function syncEditButton() { var b = document.getElementById("editBtn"); if (b) b.disabled = !current; }
 
   function makeCardObj(p, st) {
+    var k = cardKey(p[0], p[1]);
     var enToFr = st.dir === "EN→FR";
     return {
-      key: cardKey(p[0], p[1]), en: p[0], fr: p[1], dir: st.dir,
+      key: k, en: p[0], fr: p[1], dir: st.dir,
       q: enToFr ? p[0] : p[1], a: enToFr ? p[1] : p[0],
       note: p[2], example: p[3], box: st.box, next: st.next, seen: st.seen
     };
@@ -376,36 +399,26 @@
   function buildQueue() {
     bonusMode = false;
     var today = todayStr(0);
-    var dueReviews = [], dueNew = [];
+    var pool = [];
 
     for (var i = 0; i < pairs.length; i++) {
       var p = pairs[i], k = cardKey(p[0], p[1]);
       if (getDailyCount(k) >= MAX_DAILY_REVIEWS) continue;
-      if (sessionSeen[k]) continue;
       var st = getCardState(k);
       if (st.next <= today) {
-        var obj = makeCardObj(p, st);
-        if (!progress[k] || st.seen === 0) dueNew.push(obj);
-        else dueReviews.push(obj);
+        pool.push(makeCardObj(p, st));
       }
     }
 
-    dueReviews.sort(function (a, b) {
+    pool.sort(function (a, b) {
+      var ra = recentRank(a.key), rb = recentRank(b.key);
+      if (ra !== rb) return ra - rb;
       if (a.seen !== b.seen) return a.seen - b.seen;
       if (a.next !== b.next) return a.next < b.next ? -1 : 1;
-      return a.box - b.box;
+      return (Math.random() - 0.5);
     });
-    dueNew = shuffle(dueNew).slice(0, MAX_NEW_PER_SESSION);
 
-    var mixed = [];
-    var rIdx = 0, nIdx = 0;
-    var headReviews = shuffle(dueReviews.slice(0, 6)).concat(dueReviews.slice(6));
-    while (rIdx < headReviews.length || nIdx < dueNew.length) {
-      if (rIdx < headReviews.length) mixed.push(headReviews[rIdx++]);
-      if (rIdx < headReviews.length) mixed.push(headReviews[rIdx++]);
-      if (nIdx < dueNew.length) mixed.push(dueNew[nIdx++]);
-    }
-    queue = mixed;
+    queue = shuffle(pool.slice(0, 12)).concat(pool.slice(12));
     nextCard();
   }
 
@@ -414,23 +427,16 @@
     var cand = [];
     for (var i = 0; i < pairs.length; i++) {
       var p = pairs[i], k = cardKey(p[0], p[1]);
-      if (sessionSeen[k]) continue;
       cand.push(makeCardObj(p, getCardState(k)));
     }
-    if (!cand.length) {
-      sessionSeen = {};
-      for (var j = 0; j < pairs.length; j++) {
-        var p2 = pairs[j];
-        cand.push(makeCardObj(p2, getCardState(cardKey(p2[0], p2[1]))));
-      }
-    }
     cand.sort(function (a, b) {
+      var ra = recentRank(a.key), rb = recentRank(b.key);
+      if (ra !== rb) return ra - rb;
       if (a.seen !== b.seen) return a.seen - b.seen;
-      if (a.next !== b.next) return a.next < b.next ? -1 : 1;
-      return Math.random() - 0.5;
+      return (Math.random() - 0.5);
     });
     bonusMode = true;
-    queue = shuffle(cand.slice(0, Math.max(n * 2, n))).slice(0, n);
+    queue = shuffle(cand.slice(0, Math.max(n * 3, n))).slice(0, n);
     nextCard();
   };
 
@@ -469,7 +475,7 @@
 
   window.grade = function (r) {
     if (!current) return;
-    sessionSeen[current.key] = true;
+    pushRecent(current.key);
     if (!bonusMode) incrementDailyCount(current.key);
     var prev = getCardState(current.key);
     var b = current.box || 0;
@@ -513,7 +519,8 @@
     savePairs();
     if (oldK !== newK) {
       if (progress[oldK]) { progress[newK] = progress[oldK]; delete progress[oldK]; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {} }
-      if (sessionSeen[oldK]) { sessionSeen[newK] = sessionSeen[oldK]; delete sessionSeen[oldK]; }
+      recentKeys = recentKeys.map(function (x) { return x === oldK ? newK : x; });
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (e) {}
       if (dailyStore.counts && Object.prototype.hasOwnProperty.call(dailyStore.counts, oldK)) {
         dailyStore.counts[newK] = dailyStore.counts[oldK];
         delete dailyStore.counts[oldK];
@@ -549,17 +556,17 @@
 
   window.importTSV = function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
-    var r = new FileReader(); r.onload = function () { pairs = normalizePairs(parseTSV(r.result)); savePairs(); sessionSeen = {}; buildQueue(); }; r.readAsText(f);
+    var r = new FileReader(); r.onload = function () { pairs = normalizePairs(parseTSV(r.result)); savePairs(); recentKeys = []; buildQueue(); }; r.readAsText(f);
   };
   window.exportJSON = function () {
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ pairs:pairs, progress:progress, daily:dailyStore }, null, 2)], { type:"application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ pairs:pairs, progress:progress, daily:dailyStore, recent:recentKeys }, null, 2)], { type:"application/json" }));
     a.download = "progression_anglais_iphone.json"; a.click();
   };
   window.resetAll = function () {
     if (!confirm("Effacer toute la progression ?")) return;
-    progress = {}; dailyStore = { date:todayStr(0), counts:{} }; sessionSeen = {};
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+    progress = {}; dailyStore = { date:todayStr(0), counts:{} }; recentKeys = [];
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(RECENT_KEY); localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
     buildQueue();
   };
 
