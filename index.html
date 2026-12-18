@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Révision Anglais SRS</title>
   <style>
-    [hidden] { display: none !important; }
     :root {
       --bg:#f5f5f7; --card:#fff; --txt:#1d1d1f; --muted:#6e6e73; --blue:#0066cc; --border:#d2d2d7;
       --again-bg:#ffe5e8; --again-txt:#d70015;
@@ -13,8 +12,9 @@
       --good-bg:#fff8db; --good-txt:#8f6d00;
       --easy-bg:#e3f6e8; --easy-txt:#1e7e34;
     }
+    * { box-sizing:border-box; }
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; background:var(--bg); color:var(--txt); padding:20px 16px 48px; }
-    .wrap { max-width:540px; margin:0 auto; }
+    .wrap { max-width:620px; margin:0 auto; }
     .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); margin-bottom:12px; gap:8px; flex-wrap:wrap; }
     .card { background:var(--card); border-radius:18px; padding:28px 20px; min-height:220px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.06); }
     .dir { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:10px; }
@@ -24,20 +24,23 @@
     .note { margin-top:12px; padding:10px 14px; border-radius:12px; background:#f2f5f9; color:#3a3a3c; font-size:14px; line-height:1.45; max-width:100%; font-style:italic; }
     .audio-box { margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
     .audio-sentence { font-size:14px; color:#1d1d1f; background:#eef4ff; border-radius:10px; padding:8px 12px; max-width:100%; }
-    .speak-btn { flex:initial; background:#e8f1fc; color:var(--blue); padding:9px 14px; border-radius:10px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+    .speak-btn { background:#e8f1fc; color:var(--blue); padding:9px 14px; border-radius:10px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
     .speak-btn:disabled { opacity:.55; cursor:default; }
     .btns { display:flex; gap:12px; margin-top:18px; }
-    .btns-4 { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-top:18px; }
-    button { flex:1; border:0; border-radius:14px; padding:14px 12px; font-size:15px; font-weight:600; cursor:pointer; }
-    .show { background:var(--blue); color:#fff; }
+    .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
+    @media (max-width: 460px) {
+      .btns-4 { grid-template-columns:repeat(2, 1fr); gap:10px; }
+    }
+    button { border:0; border-radius:14px; padding:14px 10px; font-size:15px; font-weight:600; cursor:pointer; }
+    .show { width:100%; background:var(--blue); color:#fff; }
     .again { background:var(--again-bg); color:var(--again-txt); }
     .hard { background:var(--hard-bg); color:var(--hard-txt); }
     .good { background:var(--good-bg); color:var(--good-txt); }
     .easy { background:var(--easy-bg); color:var(--easy-txt); }
     .done-actions { margin-top:14px; display:flex; justify-content:center; }
-    .done-actions button { flex:initial; background:#dcebff; color:var(--blue); padding:13px 18px; font-size:15px; }
+    .done-actions button { background:#dcebff; color:var(--blue); padding:13px 18px; font-size:15px; }
     .tools { display:flex; gap:8px; margin-top:20px; flex-wrap:wrap; }
-    .tools label, .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; flex:initial; }
+    .tools label, .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; }
     .tools .primary-tool { background:#dcebff; color:var(--blue); font-weight:600; }
     input[type=file] { display:none; }
     .add-panel { margin-top:14px; background:var(--card); border-radius:16px; padding:16px; box-shadow:0 4px 18px rgba(0,0,0,.05); }
@@ -51,6 +54,7 @@
     .cancel-btn { background:#e5e5ea; color:var(--txt); }
     .feedback { margin-top:8px; font-size:13px; color:var(--easy-txt); min-height:18px; }
     .feedback.err { color:var(--again-txt); }
+    .is-hidden { display:none !important; }
   </style>
 </head>
 <body>
@@ -62,34 +66,34 @@
   <div class="card">
     <div class="dir" id="dir"></div>
     <div class="q" id="q"></div>
-    <div class="hr" id="hr" hidden></div>
+    <div class="hr is-hidden" id="hr"></div>
     <div class="a" id="a"></div>
-    <div class="note" id="note" hidden></div>
-    <div class="audio-box" id="audioBox" hidden>
+    <div class="note is-hidden" id="note"></div>
+    <div class="audio-box is-hidden" id="audioBox">
       <div class="audio-sentence" id="audioSentence"></div>
       <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
     </div>
   </div>
   <div class="btns" id="step1">
-    <button class="show" onclick="reveal()">Voir la réponse</button>
+    <button class="show" type="button" onclick="reveal()">Voir la réponse</button>
   </div>
-  <div class="btns-4" id="step2" hidden>
-    <button class="again" onclick="grade('again')">Revoir</button>
-    <button class="hard" onclick="grade('hard')">Difficile</button>
-    <button class="good" onclick="grade('good')">Bien</button>
-    <button class="easy" onclick="grade('easy')">Parfait</button>
+  <div class="btns-4 is-hidden" id="step2">
+    <button class="again" type="button" onclick="grade('again')">Revoir</button>
+    <button class="hard" type="button" onclick="grade('hard')">Difficile</button>
+    <button class="good" type="button" onclick="grade('good')">Bien</button>
+    <button class="easy" type="button" onclick="grade('easy')">Parfait</button>
   </div>
-  <div class="done-actions" id="doneActions" hidden>
-    <button onclick="startBonusSession(5)">Refaire 5 cartes</button>
+  <div class="done-actions is-hidden" id="doneActions">
+    <button type="button" onclick="startBonusSession(5)">Refaire 5 cartes</button>
   </div>
   <div class="tools">
-    <button class="primary-tool" onclick="toggleAddPanel()">+ Ajouter une carte</button>
+    <button class="primary-tool" type="button" onclick="toggleAddPanel()">+ Ajouter une carte</button>
     <label>Importer TSV<input type="file" accept=".tsv,.txt,.csv" onchange="importTSV(event)"></label>
-    <button onclick="exportJSON()">Exporter progression</button>
-    <button onclick="resetAll()">Réinitialiser</button>
+    <button type="button" onclick="exportJSON()">Exporter progression</button>
+    <button type="button" onclick="resetAll()">Réinitialiser</button>
   </div>
 
-  <div class="add-panel" id="addPanel" hidden>
+  <div class="add-panel is-hidden" id="addPanel">
     <h2>Nouvelle carte (EN ↔ FR)</h2>
     <div class="field">
       <label for="newEn">Anglais</label>
@@ -104,393 +108,424 @@
       <input id="newNote" type="text" placeholder="Laisse vide pour générer un repère auto, ou écris le tien" autocomplete="off" />
     </div>
     <div class="add-actions">
-      <button class="cancel-btn" onclick="toggleAddPanel(false)">Fermer</button>
-      <button class="save-btn" onclick="addCard()">Ajouter à la deck</button>
+      <button class="cancel-btn" type="button" onclick="toggleAddPanel(false)">Fermer</button>
+      <button class="save-btn" type="button" onclick="addCard()">Ajouter à la deck</button>
     </div>
     <div class="feedback" id="addFeedback"></div>
   </div>
 </div>
 <script>
-const SCHEDULES = {
-  hard: [1, 2, 5, 10, 20, 35, 60],
-  good: [1, 3, 7, 14, 30, 60, 60],
-  easy: [3, 7, 14, 30, 60, 60, 60]
-};
-const MAX_BOX = 6;
-const MAX_DAILY_REVIEWS = 2;
-const STORAGE_KEY = "srs_en_fr_v1";
-const PAIRS_KEY = "srs_en_fr_pairs_v2";
-const DAILY_KEY = "srs_en_fr_daily_v1";
-const DEFAULT_NOTES = {
-  "are you all settled in?": "Ex. : « Are you all settled in at the hotel? » • Sens : avoir fini de s'installer et se sentir à l'aise.",
-  "it always ends up sticking / sinking in!": "Métaphore de l'empreinte/absorption : « sink in » = pénétrer lentement dans l'esprit.",
-  "it so happened that": "Tour idiomatique (so + verbe) ; plus courant à l'écrit ou en récit qu'à l'oral spontané.",
-  "it sits better with me": "Racine/image : « sit » = reposer ; l'idée « passe » mieux et paraît plus juste.",
-  "endorse": "Racine latine dorsum (dos) : littéralement « mettre sur le dos », donc avaliser / cautionner.",
-  "don't pull my leg!": "Expression familière : « pull someone's leg » = faire marcher / charrier quelqu'un."
-};
-const DEFAULT_SENTENCES = {
-  "are you all settled in?": "Are you all settled in at the studio yet?",
-  "it always ends up sticking / sinking in!": "After a few weeks in the mix, it always ends up sinking in.",
-  "it so happened that": "It so happened that the director was already in the room.",
-  "it sits better with me": "That cut sits better with me than the first version.",
-  "endorse": "I can easily endorse that sound design choice.",
-  "don't pull my leg!": "Wait, you finished the conform early? Don't pull my leg!"
-};
-const DEFAULT_TSV = [
-  "Are you all settled in?\tEst-ce que tu es bien installé ?\t" + DEFAULT_NOTES["are you all settled in?"],
-  "It always ends up sticking / sinking in!\tÇa finit toujours par rentrer !\t" + DEFAULT_NOTES["it always ends up sticking / sinking in!"],
-  "It so happened that\tIl se trouve que\t" + DEFAULT_NOTES["it so happened that"],
-  "It sits better with me\tÇa me convient mieux / ça passe mieux\t" + DEFAULT_NOTES["it sits better with me"],
-  "Endorse\tApprouver / soutenir\t" + DEFAULT_NOTES["endorse"],
-  "Don't pull my leg!\tNe te paye pas ma tête !\t" + DEFAULT_NOTES["don't pull my leg!"]
-].join("\n");
-
-function safeJSONParse(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function buildExampleSentence(en) {
-  const clean = (en || "").trim();
-  const lower = clean.toLowerCase();
-  if (DEFAULT_SENTENCES[lower]) return DEFAULT_SENTENCES[lower];
-  if (/[?.!]$/.test(clean)) return clean;
-  const slashChoice = clean.split("/")[0].trim();
-  if (slashChoice.split(/\s+/).length === 1) {
-    return `In our conversation yesterday, someone used the word "${slashChoice}" naturally.`;
-  }
-  return `Try working "${slashChoice}" into your next reply.`;
-}
-
-function autoNote(en, fr) {
-  const key = en.trim().toLowerCase();
-  if (DEFAULT_NOTES[key]) return DEFAULT_NOTES[key];
-  const cleanEn = en.trim().replace(/[.!?]+$/, "");
-  const words = cleanEn.split(/\s+/);
-  if (words.length === 1) {
-    const w = words[0];
-    let hint = "";
-    if (/^en-/.test(key) || /en$/.test(key)) hint = "Préfixe/suffixe en- (rendre / mettre en action).";
-    else if (/tion$|sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
-    else if (/able$|ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
-    else if (/ly$/.test(key)) hint = "Adverbe de manière (-ly).";
-    return `Ex. : « I need to use "${w}" in context. »${hint ? " • " + hint : ""}`;
-  }
-  return `Ex. : « ${cleanEn}. » • Réflexe : associer « ${cleanEn} » à « ${fr} ».`;
-}
-
-function todayStr(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
-}
-
-let progress = safeJSONParse(STORAGE_KEY, {});
-if (!progress || typeof progress !== "object") progress = {};
-
-function normalizePairs(list) {
-  return (Array.isArray(list) ? list : []).map(item => {
-    const en = String(item?.[0] || "").trim();
-    const fr = String(item?.[1] || "").trim();
-    const note = String(item?.[2] || "").trim() || autoNote(en, fr);
-    return [en, fr, note];
-  }).filter(([en, fr]) => en && fr);
-}
-
-function parseTSV(text) {
-  return String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
-    const sep = l.includes("\t") ? "\t" : ";";
-    const [en, fr, note] = l.split(sep);
-    if (!en || !fr) return null;
-    const e = en.trim(), f = fr.trim();
-    return [e, f, (note || "").trim() || autoNote(e, f)];
-  }).filter(Boolean);
-}
-
-let storedPairs = safeJSONParse(PAIRS_KEY, null);
-let pairs = normalizePairs(storedPairs || parseTSV(DEFAULT_TSV));
-if (!pairs.length) pairs = normalizePairs(parseTSV(DEFAULT_TSV));
-
-let dailyStore = safeJSONParse(DAILY_KEY, {});
-if (!dailyStore || dailyStore.date !== todayStr(0) || typeof dailyStore.counts !== "object") {
-  dailyStore = { date: todayStr(0), counts: {} };
-  try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
-}
-
-let queue = [], current = null, revealed = false, bonusMode = false;
-
-function stopSpeech() {
-  try {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  } catch {}
-}
-
-function speakExample() {
-  if (!current || !current.example) return;
-  if (!("speechSynthesis" in window)) {
-    alert("La synthèse vocale n'est pas disponible sur ce navigateur.");
-    return;
-  }
-  stopSpeech();
-  const utter = new SpeechSynthesisUtterance(current.example);
-  const voices = window.speechSynthesis.getVoices() || [];
-  const enVoice = voices.find(v => /^en[-_](GB|US)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-  if (enVoice) utter.voice = enVoice;
-  utter.lang = enVoice ? enVoice.lang : "en-US";
-  utter.rate = 0.96;
-
-  const btn = document.getElementById("speakBtn");
-  btn.disabled = true;
-  btn.textContent = "🔊 Lecture…";
-  const restore = () => {
-    btn.disabled = false;
-    btn.textContent = "🔊 Écouter la phrase";
+(function () {
+  const SCHEDULES = {
+    hard: [1, 2, 5, 10, 20, 35, 60],
+    good: [1, 3, 7, 14, 30, 60, 60],
+    easy: [3, 7, 14, 30, 60, 60, 60]
   };
-  utter.onend = restore;
-  utter.onerror = restore;
-  window.speechSynthesis.speak(utter);
-}
+  const MAX_BOX = 6;
+  const MAX_DAILY_REVIEWS = 2;
+  const STORAGE_KEY = "srs_en_fr_v1";
+  const PAIRS_KEY = "srs_en_fr_pairs_v2";
+  const DAILY_KEY = "srs_en_fr_daily_v1";
 
-function getDailyCount(key) {
-  if (dailyStore.date !== todayStr(0)) {
+  const DEFAULT_CARDS = [
+    [
+      "Are you all settled in?",
+      "Est-ce que tu es bien installé ?",
+      "Ex. : « Are you all settled in at the hotel? » • Sens : avoir fini de s'installer et se sentir à l'aise.",
+      "Are you all settled in at the studio yet?"
+    ],
+    [
+      "It always ends up sticking / sinking in!",
+      "Ça finit toujours par rentrer !",
+      "Métaphore de l'empreinte/absorption : « sink in » = pénétrer lentement dans l'esprit.",
+      "After a few weeks in the mix, it always ends up sinking in."
+    ],
+    [
+      "It so happened that",
+      "Il se trouve que",
+      "Tour idiomatique (so + verbe) ; plus courant à l'écrit ou en récit qu'à l'oral spontané.",
+      "It so happened that the director was already in the room."
+    ],
+    [
+      "It sits better with me",
+      "Ça me convient mieux / ça passe mieux",
+      "Racine/image : « sit » = reposer ; l'idée « passe » mieux et paraît plus juste.",
+      "That cut sits better with me than the first version."
+    ],
+    [
+      "Endorse",
+      "Approuver / soutenir",
+      "Racine latine dorsum (dos) : littéralement « mettre sur le dos », donc avaliser / cautionner.",
+      "I can easily endorse that sound design choice."
+    ],
+    [
+      "Don't pull my leg!",
+      "Ne te paye pas ma tête !",
+      "Expression familière : « pull someone's leg » = faire marcher / charrier quelqu'un.",
+      "Wait, you finished the conform early? Don't pull my leg!"
+    ]
+  ];
+
+  const DEFAULT_NOTES = Object.fromEntries(DEFAULT_CARDS.map(([en, , note]) => [en.toLowerCase(), note]));
+  const DEFAULT_SENTENCES = Object.fromEntries(DEFAULT_CARDS.map(([en, , , ex]) => [en.toLowerCase(), ex]));
+
+  function setHidden(el, hidden) {
+    if (!el) return;
+    el.classList.toggle("is-hidden", Boolean(hidden));
+  }
+
+  function safeJSONParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function buildExampleSentence(en) {
+    const clean = String(en || "").trim();
+    const lower = clean.toLowerCase();
+    if (DEFAULT_SENTENCES[lower]) return DEFAULT_SENTENCES[lower];
+    if (/[?.!]$/.test(clean)) return clean;
+    const slashChoice = clean.split("/")[0].trim();
+    if (slashChoice.split(/\s+/).length === 1) {
+      return 'In our conversation yesterday, someone used the word "' + slashChoice + '" naturally.';
+    }
+    return 'Try working "' + slashChoice + '" into your next reply.';
+  }
+
+  function autoNote(en, fr) {
+    const key = String(en || "").trim().toLowerCase();
+    if (DEFAULT_NOTES[key]) return DEFAULT_NOTES[key];
+    const cleanEn = String(en || "").trim().replace(/[.!?]+$/, "");
+    const words = cleanEn.split(/\s+/);
+    if (words.length === 1) {
+      const w = words[0];
+      let hint = "";
+      if (/^en-/.test(key) || /en$/.test(key)) hint = "Préfixe/suffixe en- (rendre / mettre en action).";
+      else if (/tion$|sion$/.test(key)) hint = "Nom d'action (-tion/-sion, souvent proche du français).";
+      else if (/able$|ible$/.test(key)) hint = "Idée de possibilité (-able/-ible).";
+      else if (/ly$/.test(key)) hint = "Adverbe de manière (-ly).";
+      return 'Ex. : « I need to use "' + w + '" in context. »' + (hint ? " • " + hint : "");
+    }
+    return "Ex. : « " + cleanEn + ". » • Réflexe : associer « " + cleanEn + " » à « " + fr + " ».";
+  }
+
+  function todayStr(offsetDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function normalizePairs(list) {
+    return (Array.isArray(list) ? list : []).map(item => {
+      const en = String(item && item[0] || "").trim();
+      const fr = String(item && item[1] || "").trim();
+      const note = String(item && item[2] || "").trim() || autoNote(en, fr);
+      return [en, fr, note];
+    }).filter(p => p[0] && p[1]);
+  }
+
+  function parseTSV(text) {
+    return String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+      const sep = l.indexOf("\t") !== -1 ? "\t" : ";";
+      const parts = l.split(sep);
+      const en = String(parts[0] || "").trim();
+      const fr = String(parts[1] || "").trim();
+      if (!en || !fr) return null;
+      const note = String(parts[2] || "").trim() || autoNote(en, fr);
+      return [en, fr, note];
+    }).filter(Boolean);
+  }
+
+  let progress = safeJSONParse(STORAGE_KEY, {});
+  if (!progress || typeof progress !== "object") progress = {};
+
+  let storedPairs = safeJSONParse(PAIRS_KEY, null);
+  let pairs = normalizePairs(storedPairs || DEFAULT_CARDS);
+  if (!pairs.length) pairs = normalizePairs(DEFAULT_CARDS);
+
+  let dailyStore = safeJSONParse(DAILY_KEY, {});
+  if (!dailyStore || dailyStore.date !== todayStr(0) || typeof dailyStore.counts !== "object") {
     dailyStore = { date: todayStr(0), counts: {} };
     try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
   }
-  return dailyStore.counts[key] || 0;
-}
 
-function incrementDailyCount(key) {
-  const nextCount = getDailyCount(key) + 1;
-  dailyStore.counts[key] = nextCount;
-  try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
-  return nextCount;
-}
+  let queue = [], current = null, revealed = false, bonusMode = false;
 
-function savePairs() {
-  try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch {}
-}
+  function stopSpeech() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch {}
+  }
 
-function updateStatsLabel() {
-  const today = todayStr(0);
-  const scheduledCount = Object.values(progress).filter(v => v && v.next > today).length;
-  const activeCount = current ? 1 : 0;
-  const tag = bonusMode ? " • bonus" : "";
-  document.getElementById("stats").textContent = `${queue.length + activeCount} dues • ${scheduledCount} planifiées • ${pairs.length} paires${tag}`;
-}
+  window.speakExample = function () {
+    if (!current || !current.example) return;
+    if (!("speechSynthesis" in window)) {
+      alert("La synthèse vocale n'est pas disponible sur ce navigateur.");
+      return;
+    }
+    stopSpeech();
+    const utter = new SpeechSynthesisUtterance(current.example);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const enVoice = voices.find(v => /^en[-_](GB|US)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+    if (enVoice) utter.voice = enVoice;
+    utter.lang = enVoice ? enVoice.lang : "en-US";
+    utter.rate = 0.96;
 
-function buildQueue() {
-  bonusMode = false;
-  const today = todayStr(0);
-  queue = [];
-  for (const [en, fr, note] of pairs) {
-    const example = buildExampleSentence(en);
-    for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
-      const key = `${dir}::${en}::${fr}`;
-      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
-      const info = progress[key] || { box: 0, next: today };
-      if ((info.next || today) <= today) {
-        queue.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0 });
+    const btn = document.getElementById("speakBtn");
+    btn.disabled = true;
+    btn.textContent = "\uD83D\uDD0A Lecture…";
+    const restore = () => {
+      btn.disabled = false;
+      btn.textContent = "\uD83D\uDD0A Écouter la phrase";
+    };
+    utter.onend = restore;
+    utter.onerror = restore;
+    window.speechSynthesis.speak(utter);
+  };
+
+  function getDailyCount(key) {
+    if (dailyStore.date !== todayStr(0)) {
+      dailyStore = { date: todayStr(0), counts: {} };
+      try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+    }
+    return dailyStore.counts[key] || 0;
+  }
+
+  function incrementDailyCount(key) {
+    const nextCount = getDailyCount(key) + 1;
+    dailyStore.counts[key] = nextCount;
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
+    return nextCount;
+  }
+
+  function savePairs() {
+    try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch {}
+  }
+
+  function updateStatsLabel() {
+    const today = todayStr(0);
+    const scheduledCount = Object.values(progress).filter(v => v && v.next > today).length;
+    const activeCount = current ? 1 : 0;
+    const tag = bonusMode ? " • bonus" : "";
+    document.getElementById("stats").textContent = (queue.length + activeCount) + " dues • " + scheduledCount + " planifiées • " + pairs.length + " paires" + tag;
+  }
+
+  function buildQueue() {
+    bonusMode = false;
+    const today = todayStr(0);
+    queue = [];
+    for (const [en, fr, note] of pairs) {
+      const example = buildExampleSentence(en);
+      for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
+        const key = dir + "::" + en + "::" + fr;
+        if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
+        const info = progress[key] || { box: 0, next: today };
+        if ((info.next || today) <= today) {
+          queue.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0 });
+        }
       }
     }
+    queue.sort(() => Math.random() - 0.5);
+    nextCard();
   }
-  queue.sort(() => Math.random() - 0.5);
-  nextCard();
-}
 
-function startBonusSession(count = 5) {
-  const today = todayStr(0);
-  const candidates = [];
-  for (const [en, fr, note] of pairs) {
-    const example = buildExampleSentence(en);
-    for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
-      const key = `${dir}::${en}::${fr}`;
-      const seen = getDailyCount(key);
-      if (seen >= MAX_DAILY_REVIEWS) continue;
-      const info = progress[key] || { box: 0, next: today };
-      candidates.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0, seen });
+  window.startBonusSession = function (count) {
+    const n = count || 5;
+    const today = todayStr(0);
+    const candidates = [];
+    for (const [en, fr, note] of pairs) {
+      const example = buildExampleSentence(en);
+      for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
+        const key = dir + "::" + en + "::" + fr;
+        const seen = getDailyCount(key);
+        if (seen >= MAX_DAILY_REVIEWS) continue;
+        const info = progress[key] || { box: 0, next: today };
+        candidates.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0, seen });
+      }
     }
-  }
-  candidates.sort((x, y) => (x.seen - y.seen) || (x.box - y.box) || (Math.random() - 0.5));
-  bonusMode = true;
-  queue = candidates.slice(0, count);
-  nextCard();
-}
+    candidates.sort((x, y) => (x.seen - y.seen) || (x.box - y.box) || (Math.random() - 0.5));
+    bonusMode = true;
+    queue = candidates.slice(0, n);
+    nextCard();
+  };
 
-function nextCard() {
-  stopSpeech();
-  revealed = false;
-  document.getElementById("step2").hidden = true;
-  document.getElementById("step1").hidden = false;
-  document.getElementById("doneActions").hidden = true;
-  document.getElementById("hr").hidden = true;
-  document.getElementById("a").textContent = "";
-  const noteEl = document.getElementById("note");
-  noteEl.hidden = true;
-  noteEl.textContent = "";
-  const audioBox = document.getElementById("audioBox");
-  audioBox.hidden = true;
-  document.getElementById("audioSentence").textContent = "";
-  const speakBtn = document.getElementById("speakBtn");
-  speakBtn.disabled = false;
-  speakBtn.textContent = "🔊 Écouter la phrase";
+  function nextCard() {
+    stopSpeech();
+    revealed = false;
+    setHidden(document.getElementById("step2"), true);
+    setHidden(document.getElementById("step1"), false);
+    setHidden(document.getElementById("doneActions"), true);
+    setHidden(document.getElementById("hr"), true);
+    document.getElementById("a").textContent = "";
+    const noteEl = document.getElementById("note");
+    setHidden(noteEl, true);
+    noteEl.textContent = "";
+    const audioBox = document.getElementById("audioBox");
+    setHidden(audioBox, true);
+    document.getElementById("audioSentence").textContent = "";
+    const speakBtn = document.getElementById("speakBtn");
+    speakBtn.disabled = false;
+    speakBtn.textContent = "\uD83D\uDD0A Écouter la phrase";
 
-  if (!queue.length) {
-    current = null;
-    document.getElementById("dir").textContent = "Terminé";
-    document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (max 2/jour par carte).";
-    document.getElementById("meta").textContent = "0 restante";
-    document.getElementById("step1").hidden = true;
-    document.getElementById("doneActions").hidden = false;
+    if (!queue.length) {
+      current = null;
+      document.getElementById("dir").textContent = "Terminé";
+      document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (max 2/jour par carte).";
+      document.getElementById("meta").textContent = "0 restante";
+      setHidden(document.getElementById("step1"), true);
+      setHidden(document.getElementById("doneActions"), false);
+      updateStatsLabel();
+      return;
+    }
+    current = queue.shift();
+    const seenToday = getDailyCount(current.key);
+    document.getElementById("dir").textContent = current.dir;
+    document.getElementById("q").textContent = current.q;
+    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + " • " + seenToday + "/" + MAX_DAILY_REVIEWS + " aujourd'hui";
     updateStatsLabel();
-    return;
   }
-  current = queue.shift();
-  const seenToday = getDailyCount(current.key);
-  document.getElementById("dir").textContent = current.dir;
-  document.getElementById("q").textContent = current.q;
-  document.getElementById("meta").textContent = `Boîte ${current.box}/${MAX_BOX} • ${seenToday}/${MAX_DAILY_REVIEWS} aujourd'hui`;
-  updateStatsLabel();
-}
 
-function reveal() {
-  if (!current || revealed) return;
-  revealed = true;
-  document.getElementById("hr").hidden = false;
-  document.getElementById("a").textContent = current.a;
-  const noteEl = document.getElementById("note");
-  if (current.note) {
-    noteEl.textContent = current.note;
-    noteEl.hidden = false;
-  } else {
-    noteEl.hidden = true;
-  }
-  document.getElementById("audioSentence").textContent = `« ${current.example} »`;
-  document.getElementById("audioBox").hidden = false;
-  document.getElementById("step1").hidden = true;
-  document.getElementById("step2").hidden = false;
-}
-
-function grade(rating) {
-  if (!current) return;
-  const seenAfter = incrementDailyCount(current.key);
-  const currentBox = current.box || 0;
-
-  if (rating === "again") {
-    progress[current.key] = { box: 0, next: todayStr(0) };
-    if (!bonusMode && seenAfter < MAX_DAILY_REVIEWS) {
-      queue.splice(Math.min(3, queue.length), 0, { ...current, box: 0 });
+  window.reveal = function () {
+    if (!current || revealed) return;
+    revealed = true;
+    setHidden(document.getElementById("hr"), false);
+    document.getElementById("a").textContent = current.a;
+    const noteEl = document.getElementById("note");
+    if (current.note) {
+      noteEl.textContent = current.note;
+      setHidden(noteEl, false);
+    } else {
+      setHidden(noteEl, true);
     }
-  } else {
-    const delta = rating === "hard" ? 0 : rating === "easy" ? 2 : 1;
-    const nextBox = Math.min(currentBox + delta, MAX_BOX);
-    const days = SCHEDULES[rating][nextBox];
-    progress[current.key] = { box: nextBox, next: todayStr(days) };
-  }
+    document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    setHidden(document.getElementById("audioBox"), false);
+    setHidden(document.getElementById("step1"), true);
+    setHidden(document.getElementById("step2"), false);
+  };
 
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
-  nextCard();
-}
+  window.grade = function (rating) {
+    if (!current) return;
+    const seenAfter = incrementDailyCount(current.key);
+    const currentBox = current.box || 0;
 
-function toggleAddPanel(forceState) {
-  const panel = document.getElementById("addPanel");
-  const nextOpen = typeof forceState === "boolean" ? forceState : panel.hidden;
-  panel.hidden = !nextOpen;
-  document.getElementById("addFeedback").textContent = "";
-  if (nextOpen) document.getElementById("newEn").focus();
-}
+    if (rating === "again") {
+      progress[current.key] = { box: 0, next: todayStr(0) };
+      if (!bonusMode && seenAfter < MAX_DAILY_REVIEWS) {
+        queue.splice(Math.min(3, queue.length), 0, Object.assign({}, current, { box: 0 }));
+      }
+    } else {
+      const delta = rating === "hard" ? 0 : rating === "easy" ? 2 : 1;
+      const nextBox = Math.min(currentBox + delta, MAX_BOX);
+      const days = SCHEDULES[rating][nextBox];
+      progress[current.key] = { box: nextBox, next: todayStr(days) };
+    }
 
-function addCard() {
-  const enInput = document.getElementById("newEn");
-  const frInput = document.getElementById("newFr");
-  const noteInput = document.getElementById("newNote");
-  const feedback = document.getElementById("addFeedback");
-  const en = enInput.value.trim();
-  const fr = frInput.value.trim();
-  const note = noteInput.value.trim() || autoNote(en, fr);
-  const example = buildExampleSentence(en);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+    nextCard();
+  };
 
-  feedback.classList.remove("err");
-  if (!en || !fr) {
-    feedback.classList.add("err");
-    feedback.textContent = "Renseigne l'anglais et le français.";
-    return;
-  }
+  window.toggleAddPanel = function (forceState) {
+    const panel = document.getElementById("addPanel");
+    const nextOpen = typeof forceState === "boolean" ? forceState : panel.classList.contains("is-hidden");
+    setHidden(panel, !nextOpen);
+    document.getElementById("addFeedback").textContent = "";
+    if (nextOpen) document.getElementById("newEn").focus();
+  };
 
-  const exists = pairs.some(([e, f]) => e.toLowerCase() === en.toLowerCase() && f.toLowerCase() === fr.toLowerCase());
-  if (exists) {
-    feedback.classList.add("err");
-    feedback.textContent = "Cette paire existe déjà dans la liste.";
-    return;
-  }
+  window.addCard = function () {
+    const enInput = document.getElementById("newEn");
+    const frInput = document.getElementById("newFr");
+    const noteInput = document.getElementById("newNote");
+    const feedback = document.getElementById("addFeedback");
+    const en = enInput.value.trim();
+    const fr = frInput.value.trim();
+    const note = noteInput.value.trim() || autoNote(en, fr);
+    const example = buildExampleSentence(en);
 
-  pairs.push([en, fr, note]);
-  savePairs();
+    feedback.classList.remove("err");
+    if (!en || !fr) {
+      feedback.classList.add("err");
+      feedback.textContent = "Renseigne l'anglais et le français.";
+      return;
+    }
 
-  const today = todayStr(0);
-  const newCards = [
-    { key: `EN→FR::${en}::${fr}`, dir: "EN→FR", q: en, a: fr, note, example, box: 0 },
-    { key: `FR→EN::${fr}::${en}`, dir: "FR→EN", q: fr, a: en, note, example, box: 0 }
-  ];
-  for (const c of newCards) {
-    progress[c.key] = { box: 0, next: today };
-    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, c);
-  }
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+    const exists = pairs.some(p => p[0].toLowerCase() === en.toLowerCase() && p[1].toLowerCase() === fr.toLowerCase());
+    if (exists) {
+      feedback.classList.add("err");
+      feedback.textContent = "Cette paire existe déjà dans la liste.";
+      return;
+    }
 
-  if (!current) nextCard();
-  else updateStatsLabel();
-
-  enInput.value = "";
-  frInput.value = "";
-  noteInput.value = "";
-  enInput.focus();
-  feedback.textContent = `Ajouté : ${en} ↔ ${fr} (note + audio prêts).`;
-}
-
-document.getElementById("newNote").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") addCard();
-});
-
-function importTSV(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    pairs = normalizePairs(parseTSV(reader.result));
+    pairs.push([en, fr, note]);
     savePairs();
+
+    const today = todayStr(0);
+    const newCards = [
+      { key: "EN→FR::" + en + "::" + fr, dir: "EN→FR", q: en, a: fr, note, example, box: 0 },
+      { key: "FR→EN::" + fr + "::" + en, dir: "FR→EN", q: fr, a: en, note, example, box: 0 }
+    ];
+    for (const c of newCards) {
+      progress[c.key] = { box: 0, next: today };
+      queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, c);
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+
+    if (!current) nextCard();
+    else updateStatsLabel();
+
+    enInput.value = "";
+    frInput.value = "";
+    noteInput.value = "";
+    enInput.focus();
+    feedback.textContent = "Ajouté : " + en + " ↔ " + fr + " (note + audio prêts).";
+  };
+
+  document.getElementById("newNote").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") window.addCard();
+  });
+
+  window.importTSV = function (e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      pairs = normalizePairs(parseTSV(reader.result));
+      savePairs();
+      buildQueue();
+    };
+    reader.readAsText(file);
+  };
+
+  window.exportJSON = function () {
+    const blob = new Blob([JSON.stringify({ pairs, progress, daily: dailyStore }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "progression_anglais_iphone.json";
+    a.click();
+  };
+
+  window.resetAll = function () {
+    if (!confirm("Effacer toute la progression sur cet iPhone ?")) return;
+    progress = {};
+    dailyStore = { date: todayStr(0), counts: {} };
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
+    } catch {}
     buildQueue();
   };
-  reader.readAsText(file);
-}
 
-function exportJSON() {
-  const blob = new Blob([JSON.stringify({ pairs, progress, daily: dailyStore }, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "progression_anglais_iphone.json";
-  a.click();
-}
-
-function resetAll() {
-  if (!confirm("Effacer toute la progression sur cet iPhone ?")) return;
-  progress = {};
-  dailyStore = { date: todayStr(0), counts: {} };
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore));
-  } catch {}
-  buildQueue();
-}
-
-try {
-  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
-} catch {}
-buildQueue();
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    buildQueue();
+  } catch (err) {
+    document.getElementById("dir").textContent = "Erreur";
+    document.getElementById("q").textContent = err && err.message ? err.message : String(err);
+  }
+})();
 </script>
 </body>
 </html>
