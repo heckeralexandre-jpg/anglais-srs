@@ -410,3 +410,288 @@
     var sched = pairs.filter(function (p) { return getCardState(cardKey(p[0], p[1])).next > today; }).length;
     document.getElementById("stats").textContent = "Acq " + acq + "/" + ACTIVE_TARGET + " • " + (queue.length + retryQueue.length + (current ? 1 : 0)) + " dues • " + doneToday + " faites • " + sched + " planifiées • " + pairs.length + " cartes" + (bonusMode ? " • bonus" : "");
   }
+
+  function buildQueue() {
+    bonusMode = false;
+    retryQueue = [];
+    var today = todayStr(0);
+    var acqPool = [], dueReviews = [], newPool = [];
+
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i], k = cardKey(p[0], p[1]), st = getCardState(k);
+      if (st.seen === 0) {
+        newPool.push(makeCardObj(p, st));
+        continue;
+      }
+      if (getDailyCount(k) >= MAX_DAILY_REVIEWS) continue;
+      if (st.next <= today) {
+        var obj = makeCardObj(p, st);
+        if (isInAcquisition(k)) acqPool.push(obj);
+        else dueReviews.push(obj);
+      }
+    }
+
+    function sortByRarity(list) {
+      return list.sort(function (a, b) {
+        var ra = recentRank(a.key), rb = recentRank(b.key);
+        if (ra !== rb) return ra - rb;
+        if (a.seen !== b.seen) return a.seen - b.seen;
+        if (a.next !== b.next) return a.next < b.next ? -1 : 1;
+        return Math.random() - 0.5;
+      });
+    }
+
+    acqPool = shuffle(sortByRarity(acqPool).slice(0, ACTIVE_TARGET));
+    dueReviews = shuffle(sortByRarity(dueReviews).slice(0, 8)).concat(sortByRarity(dueReviews).slice(8));
+
+    var currentAcq = countAcquisitionPool();
+    var neededNew = Math.max(0, Math.min(ACTIVE_TARGET - currentAcq, MAX_NEW_INJECT_PER_SESSION));
+    var injectedNew = shuffle(sortByRarity(newPool)).slice(0, neededNew);
+
+    var mixed = [];
+    var aIdx = 0, nIdx = 0, rIdx = 0;
+    while (aIdx < acqPool.length || nIdx < injectedNew.length || rIdx < dueReviews.length) {
+      if (aIdx < acqPool.length) mixed.push(acqPool[aIdx++]);
+      if (nIdx < injectedNew.length) mixed.push(injectedNew[nIdx++]);
+      if (rIdx < dueReviews.length) mixed.push(dueReviews[rIdx++]);
+    }
+    queue = mixed;
+    nextCard();
+  }
+
+  window.startBonusSession = function (count) {
+    var n = count || 5;
+    var cand = pairs.map(function (p) { return makeCardObj(p, getCardState(cardKey(p[0], p[1]))); });
+    cand.sort(function (a, b) {
+      var ra = recentRank(a.key), rb = recentRank(b.key);
+      if (ra !== rb) return ra - rb;
+      if (a.seen !== b.seen) return a.seen - b.seen;
+      return Math.random() - 0.5;
+    });
+    bonusMode = true; retryQueue = [];
+    queue = shuffle(cand.slice(0, Math.max(n * 3, n))).slice(0, n);
+    nextCard();
+  };
+
+  function nextCard() {
+    stopSpeech(); revealed = false;
+    setHidden(document.getElementById("step2"), true); setHidden(document.getElementById("step1"), false);
+    setHidden(document.getElementById("doneActions"), true); setHidden(document.getElementById("hr"), true);
+    setHidden(document.getElementById("note"), true); setHidden(document.getElementById("audioBox"), true);
+    setHidden(document.getElementById("geminiBox"), true);
+    document.getElementById("a").textContent = ""; document.getElementById("geminiStatus").textContent = "";
+    var sb = document.getElementById("speakBtn"); sb.disabled = false; sb.textContent = "🔊 Écouter la phrase";
+    if (!queue.length && retryQueue.length) { queue = retryQueue.splice(0, retryQueue.length); }
+    if (!queue.length) {
+      current = null; syncEditButton(); setHidden(document.getElementById("editPanel"), true);
+      document.getElementById("dir").textContent = "Terminé";
+      document.getElementById("q").textContent = "Session terminée. Clique sur Bonus ou importe une mise à jour JSON.";
+      document.getElementById("meta").textContent = "0 restante";
+      setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("doneActions"), false);
+      updateStatsLabel(); return;
+    }
+    current = queue.shift(); syncEditButton();
+    var isRetry = Boolean(current._retry);
+    document.getElementById("dir").textContent = current.dir + (isRetry ? " • rattrapage" : "");
+    document.getElementById("q").textContent = current.q;
+    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + (bonusMode ? " • bonus" : isRetry ? " • même jour" : " • sas 10");
+    updateStatsLabel();
+  }
+
+  window.reveal = function () {
+    if (!current || revealed) return; revealed = true;
+    setHidden(document.getElementById("hr"), false);
+    document.getElementById("a").textContent = current.a;
+    var n = document.getElementById("note"); n.textContent = current.note; setHidden(n, !current.note);
+    document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), false);
+    populateVoices(); setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("step2"), false);
+  };
+
+  window.grade = function (r) {
+    if (!current) return;
+    var wasNew = current.seen === 0;
+    var wasAcq = isInAcquisition(current.key);
+    pushRecent(current.key);
+    if (!bonusMode && !current._retry) incrementDailyCount(current.key);
+    var prev = getCardState(current.key);
+    var b = current.box || 0;
+    var seen = (prev.seen || 0) + 1;
+    var now = Date.now();
+    if (r === "again") {
+      progress[current.key] = { box:0, next:todayStr(1), dir:"EN→FR", seen:seen, lastGrade:"again", updatedAt:now };
+      if (!retryDone[current.key]) {
+        retryDone[current.key] = true;
+        retryQueue.push(Object.assign({}, current, { box:0, dir:"EN→FR", q:current.en, a:current.fr, seen:seen, lastGrade:"again", _retry:true }));
+      }
+    } else if (r === "hard") {
+      progress[current.key] = { box:b, next:todayStr(SCHEDULES.hard[b]), dir:"EN→FR", seen:seen, lastGrade:"hard", updatedAt:now };
+    } else {
+      var nb = Math.min(b + (r === "easy" ? 2 : 1), MAX_BOX);
+      progress[current.key] = { box:nb, next:todayStr(SCHEDULES[r][nb]), dir:"FR→EN", seen:seen, lastGrade:r, updatedAt:now };
+    }
+    saveProgress();
+    if (!bonusMode && (wasNew || (wasAcq && !isInAcquisition(current.key)))) {
+      var deficit = ACTIVE_TARGET - countAcquisitionPool();
+      if (deficit > 0) {
+        var inQueue = {};
+        inQueue[current.key] = true;
+        for (var i = 0; i < queue.length; i++) inQueue[queue[i].key] = true;
+        for (var j = 0; j < pairs.length && deficit > 0; j++) {
+          var p = pairs[j], k = cardKey(p[0], p[1]), st = getCardState(k);
+          if (st.seen === 0 && !inQueue[k]) {
+            queue.splice(Math.min(2, queue.length), 0, makeCardObj(p, st));
+            inQueue[k] = true; deficit--;
+          }
+        }
+      }
+    }
+    nextCard();
+  };
+
+  window.toggleEditPanel = function (force) {
+    if (!current) return;
+    var p = document.getElementById("editPanel"), next = typeof force === "boolean" ? force : p.classList.contains("is-hidden");
+    if (next) {
+      setHidden(document.getElementById("addPanel"), true);
+      document.getElementById("editEn").value = current.en; document.getElementById("editFr").value = current.fr;
+      document.getElementById("editNote").value = current.note || ""; document.getElementById("editExample").value = current.example || "";
+      document.getElementById("editFeedback").textContent = "";
+    }
+    setHidden(p, !next);
+  };
+  window.regenerateEditExample = function () {
+    var en = document.getElementById("editEn").value.trim();
+    if (en) document.getElementById("editExample").value = buildExampleSentence(en);
+  };
+  window.saveEditCard = function () {
+    if (!current) return;
+    var en = document.getElementById("editEn").value.trim(), fr = document.getElementById("editFr").value.trim();
+    var note = document.getElementById("editNote").value.trim() || autoNote(en, fr);
+    var ex = document.getElementById("editExample").value.trim() || buildExampleSentence(en);
+    var fb = document.getElementById("editFeedback"); fb.classList.remove("err");
+    if (!en || !fr) { fb.classList.add("err"); fb.textContent = "Renseigne l'anglais et le français."; return; }
+    var oldK = current.key, newK = cardKey(en, fr);
+    if (pairs.some(function (p) { return cardKey(p[0], p[1]) === newK && oldK !== newK; })) {
+      fb.classList.add("err"); fb.textContent = "Une autre carte utilise déjà ce couple."; return;
+    }
+    for (var i = 0; i < pairs.length; i++) { if (cardKey(pairs[i][0], pairs[i][1]) === oldK) { pairs[i] = [en, fr, note, ex]; break; } }
+    savePairs();
+    if (oldK !== newK) {
+      if (progress[oldK]) { progress[newK] = progress[oldK]; delete progress[oldK]; saveProgress(); }
+      recentKeys = recentKeys.map(function (x) { return x === oldK ? newK : x; });
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (e) {}
+      if (dailyStore.counts && Object.prototype.hasOwnProperty.call(dailyStore.counts, oldK)) {
+        dailyStore.counts[newK] = dailyStore.counts[oldK]; delete dailyStore.counts[oldK];
+        try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+      }
+    }
+    current.key = newK; current.en = en; current.fr = fr; current.note = note; current.example = ex;
+    var enToFr = current.dir === "EN→FR"; current.q = enToFr ? en : fr; current.a = enToFr ? fr : en;
+    document.getElementById("q").textContent = current.q;
+    if (revealed) { document.getElementById("a").textContent = current.a; document.getElementById("note").textContent = current.note; document.getElementById("audioSentence").textContent = "« " + current.example + " »"; }
+    fb.textContent = "Enregistré."; setTimeout(function () { toggleEditPanel(false); }, 400);
+  };
+  window.toggleAddPanel = function (force) {
+    var p = document.getElementById("addPanel"), next = typeof force === "boolean" ? force : p.classList.contains("is-hidden");
+    if (next) setHidden(document.getElementById("editPanel"), true);
+    setHidden(p, !next); document.getElementById("addFeedback").textContent = "";
+  };
+  window.addCard = function () {
+    var en = document.getElementById("newEn").value.trim(), fr = document.getElementById("newFr").value.trim();
+    var note = document.getElementById("newNote").value.trim() || autoNote(en, fr), ex = buildExampleSentence(en);
+    var fb = document.getElementById("addFeedback"); fb.classList.remove("err");
+    if (!en || !fr) { fb.classList.add("err"); fb.textContent = "Renseigne l'anglais et le français."; return; }
+    pairs.push([en, fr, note, ex]); savePairs();
+    var k = cardKey(en, fr); progress[k] = { box:0, next:todayStr(0), dir:"EN→FR", seen:0, lastGrade:"", updatedAt:Date.now() };
+    saveProgress();
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"EN→FR", q:en, a:fr, note:note, example:ex, box:0, next:todayStr(0), seen:0, lastGrade:"" });
+    if (!current) nextCard(); else updateStatsLabel();
+    document.getElementById("newEn").value = ""; document.getElementById("newFr").value = ""; document.getElementById("newNote").value = "";
+    fb.textContent = "Ajouté : " + en + " ↔ " + fr;
+  };
+  window.importTSV = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      pairs = mergePairs(pairs, parseTSV(r.result)); savePairs();
+      document.getElementById("syncStatus").textContent = "TSV fusionné (" + pairs.length + " cartes).";
+      buildQueue();
+    };
+    r.readAsText(f);
+  };
+  function mergeProgressData(incoming) {
+    if (!incoming || typeof incoming !== "object") return;
+    var keys = Object.keys(incoming);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], inc = incoming[k], cur = progress[k];
+      if (!inc || typeof inc !== "object") continue;
+      if (!cur) { progress[k] = inc; continue; }
+      var incT = inc.updatedAt || 0, curT = cur.updatedAt || 0;
+      if (incT > curT) {
+        progress[k] = Object.assign({}, inc, { seen: Math.max(inc.seen || 0, cur.seen || 0) });
+      } else {
+        progress[k] = Object.assign({}, cur, { seen: Math.max(inc.seen || 0, cur.seen || 0), box: Math.max(inc.box || 0, cur.box || 0) });
+      }
+    }
+  }
+  window.importJSON = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result);
+        if (Array.isArray(data.pairs)) { pairs = mergePairs(pairs, data.pairs); savePairs(); }
+        if (data.progress && typeof data.progress === "object") { mergeProgressData(data.progress); saveProgress(); }
+        if (Array.isArray(data.recent)) {
+          var seenR = {}, mergedR = [];
+          recentKeys.concat(data.recent).forEach(function (x) { if (!seenR[x]) { seenR[x] = true; mergedR.push(x); } });
+          recentKeys = mergedR.slice(-RECENT_WINDOW);
+          try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (err) {}
+        }
+        document.getElementById("syncStatus").textContent = "JSON fusionné (" + pairs.length + " cartes).";
+        buildQueue();
+      } catch (err) {
+        document.getElementById("syncStatus").textContent = "Fichier JSON invalide.";
+      }
+    };
+    r.readAsText(f);
+  };
+  window.exportJSON = function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ version:4, exportedAt:new Date().toISOString(), pairs:pairs, progress:progress, daily:dailyStore, recent:recentKeys }, null, 2)], { type:"application/json" }));
+    a.download = "progression_anglais_srs.json"; a.click();
+  };
+  window.resetAll = function () {
+    if (!confirm("Effacer toute la progression ?")) return;
+    progress = {}; dailyStore = { date:todayStr(0), counts:{} }; recentKeys = []; retryDone = {};
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(RECENT_KEY); localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+    buildQueue();
+  };
+
+  function loadRemoteDeckThenStart() {
+    if (typeof fetch !== "function") { buildQueue(); return; }
+    fetch("./cards.json", { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("no cards.json");
+      return res.json();
+    }).then(function (data) {
+      var remotePairs = Array.isArray(data) ? data : (data && Array.isArray(data.pairs) ? data.pairs : null);
+      if (remotePairs && remotePairs.length) {
+        var hadLocalPairs = Boolean(safeJSONParse(PAIRS_KEY, null));
+        pairs = hadLocalPairs ? mergePairs(pairs, remotePairs) : normalizePairs(remotePairs);
+        savePairs();
+        document.getElementById("syncStatus").textContent = "Deck synchronisée via cards.json (" + pairs.length + " cartes).";
+      }
+      buildQueue();
+    }).catch(function () {
+      document.getElementById("syncStatus").textContent = "Mode local (cards.json absent).";
+      buildQueue();
+    });
+  }
+
+  if ("speechSynthesis" in window) { populateVoices(); window.speechSynthesis.onvoiceschanged = populateVoices; }
+  loadRemoteDeckThenStart();
+})();
+</script>
+</body>
+</html>
