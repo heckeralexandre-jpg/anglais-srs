@@ -196,8 +196,15 @@
 
   function setHidden(el, hidden) { if (el) el.classList.toggle("is-hidden", Boolean(hidden)); }
   function safeJSONParse(key, fallback) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; } }
-  function todayStr(offsetDays) { var d = new Date(); d.setDate(d.getDate() + (offsetDays || 0)); return d.toISOString().slice(0, 10); }
-  function cardKey(en, fr) { return en + "::" + fr; }
+  function todayStr(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+  function cardKey(en, fr) { return String(en || "").trim() + "::" + String(fr || "").trim(); }
 
   function shuffle(arr) {
     var a = arr.slice();
@@ -259,6 +266,7 @@
   try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch (e) {}
 
   var queue = [], current = null, revealed = false, bonusMode = false;
+  var sessionSeen = {};
 
   function getCardState(key) {
     var today = todayStr(0), raw = progress[key];
@@ -340,7 +348,7 @@
     } else { openG(); }
   };
 
-  function getDailyCount(k) { return (dailyStore.date === todayStr(0) && dailyStore.counts[k]) ? dailyStore.counts[k] : 0; }
+  function getDailyCount(k) { return (dailyStore.date === todayStr(0) && dailyStore.counts && dailyStore.counts[k]) ? dailyStore.counts[k] : 0; }
   function incrementDailyCount(k) {
     if (dailyStore.date !== todayStr(0)) dailyStore = { date: todayStr(0), counts: {} };
     dailyStore.counts[k] = getDailyCount(k) + 1;
@@ -373,6 +381,7 @@
     for (var i = 0; i < pairs.length; i++) {
       var p = pairs[i], k = cardKey(p[0], p[1]);
       if (getDailyCount(k) >= MAX_DAILY_REVIEWS) continue;
+      if (sessionSeen[k]) continue;
       var st = getCardState(k);
       if (st.next <= today) {
         var obj = makeCardObj(p, st);
@@ -382,18 +391,18 @@
     }
 
     dueReviews.sort(function (a, b) {
+      if (a.seen !== b.seen) return a.seen - b.seen;
       if (a.next !== b.next) return a.next < b.next ? -1 : 1;
       return a.box - b.box;
     });
     dueNew = shuffle(dueNew).slice(0, MAX_NEW_PER_SESSION);
 
-    // Entrelacement pour varier : nouvelles cartes + révisions dues brassées
     var mixed = [];
     var rIdx = 0, nIdx = 0;
-    var shuffledReviews = shuffle(dueReviews.slice(0, 6)).concat(dueReviews.slice(6));
-    while (rIdx < shuffledReviews.length || nIdx < dueNew.length) {
-      if (rIdx < shuffledReviews.length) mixed.push(shuffledReviews[rIdx++]);
-      if (rIdx < shuffledReviews.length) mixed.push(shuffledReviews[rIdx++]);
+    var headReviews = shuffle(dueReviews.slice(0, 6)).concat(dueReviews.slice(6));
+    while (rIdx < headReviews.length || nIdx < dueNew.length) {
+      if (rIdx < headReviews.length) mixed.push(headReviews[rIdx++]);
+      if (rIdx < headReviews.length) mixed.push(headReviews[rIdx++]);
       if (nIdx < dueNew.length) mixed.push(dueNew[nIdx++]);
     }
     queue = mixed;
@@ -404,18 +413,24 @@
     var n = count || 5;
     var cand = [];
     for (var i = 0; i < pairs.length; i++) {
-      var p = pairs[i], k = cardKey(p[0], p[1]), st = getCardState(k);
-      cand.push(makeCardObj(p, st));
+      var p = pairs[i], k = cardKey(p[0], p[1]);
+      if (sessionSeen[k]) continue;
+      cand.push(makeCardObj(p, getCardState(k)));
     }
-    // Priorise les cartes les moins vues et les plus anciennes (jamais les mêmes en boucle)
+    if (!cand.length) {
+      sessionSeen = {};
+      for (var j = 0; j < pairs.length; j++) {
+        var p2 = pairs[j];
+        cand.push(makeCardObj(p2, getCardState(cardKey(p2[0], p2[1]))));
+      }
+    }
     cand.sort(function (a, b) {
       if (a.seen !== b.seen) return a.seen - b.seen;
       if (a.next !== b.next) return a.next < b.next ? -1 : 1;
       return Math.random() - 0.5;
     });
     bonusMode = true;
-    queue = shuffle(cand.slice(0, Math.max(n * 2, n)));
-    queue = queue.slice(0, n);
+    queue = shuffle(cand.slice(0, Math.max(n * 2, n))).slice(0, n);
     nextCard();
   };
 
@@ -454,6 +469,7 @@
 
   window.grade = function (r) {
     if (!current) return;
+    sessionSeen[current.key] = true;
     if (!bonusMode) incrementDailyCount(current.key);
     var prev = getCardState(current.key);
     var b = current.box || 0;
@@ -495,7 +511,15 @@
     }
     for (var i = 0; i < pairs.length; i++) { if (cardKey(pairs[i][0], pairs[i][1]) === oldK) { pairs[i] = [en, fr, note, ex]; break; } }
     savePairs();
-    if (oldK !== newK && progress[oldK]) { progress[newK] = progress[oldK]; delete progress[oldK]; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {} }
+    if (oldK !== newK) {
+      if (progress[oldK]) { progress[newK] = progress[oldK]; delete progress[oldK]; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {} }
+      if (sessionSeen[oldK]) { sessionSeen[newK] = sessionSeen[oldK]; delete sessionSeen[oldK]; }
+      if (dailyStore.counts && Object.prototype.hasOwnProperty.call(dailyStore.counts, oldK)) {
+        dailyStore.counts[newK] = dailyStore.counts[oldK];
+        delete dailyStore.counts[oldK];
+        try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+      }
+    }
     current.key = newK; current.en = en; current.fr = fr; current.note = note; current.example = ex;
     var enToFr = current.dir === "EN→FR"; current.q = enToFr ? en : fr; current.a = enToFr ? fr : en;
     document.getElementById("q").textContent = current.q;
@@ -517,7 +541,7 @@
     pairs.push([en, fr, note, ex]); savePairs();
     var k = cardKey(en, fr); progress[k] = { box:0, next:todayStr(0), dir:"EN→FR", seen:0 };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {}
-    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"EN→FR", q:en, a:fr, note:note, example:ex, box:0 });
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"EN→FR", q:en, a:fr, note:note, example:ex, box:0, next:todayStr(0), seen:0 });
     if (!current) nextCard(); else updateStatsLabel();
     document.getElementById("newEn").value = ""; document.getElementById("newFr").value = ""; document.getElementById("newNote").value = "";
     fb.textContent = "Ajouté : " + en + " ↔ " + fr;
@@ -525,7 +549,7 @@
 
   window.importTSV = function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
-    var r = new FileReader(); r.onload = function () { pairs = normalizePairs(parseTSV(r.result)); savePairs(); buildQueue(); }; r.readAsText(f);
+    var r = new FileReader(); r.onload = function () { pairs = normalizePairs(parseTSV(r.result)); savePairs(); sessionSeen = {}; buildQueue(); }; r.readAsText(f);
   };
   window.exportJSON = function () {
     var a = document.createElement("a");
@@ -534,7 +558,7 @@
   };
   window.resetAll = function () {
     if (!confirm("Effacer toute la progression ?")) return;
-    progress = {}; dailyStore = { date:todayStr(0), counts:{} };
+    progress = {}; dailyStore = { date:todayStr(0), counts:{} }; sessionSeen = {};
     try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
     buildQueue();
   };
