@@ -101,7 +101,7 @@
   </div>
 
   <div class="add-panel is-hidden" id="addPanel">
-    <h2>Nouvelle carte (EN ↔ FR)</h2>
+    <h2>Nouvelle carte (EN → FR puis FR → EN)</h2>
     <div class="field">
       <label for="newEn">Anglais</label>
       <input id="newEn" type="text" placeholder="Ex. : cut corners" autocomplete="off" />
@@ -129,10 +129,10 @@
     easy: [3, 7, 14, 30, 60, 60, 60]
   };
   const MAX_BOX = 6;
-  const MAX_DAILY_REVIEWS = 2;
-  const STORAGE_KEY = "srs_en_fr_v1";
+  const MAX_DAILY_REVIEWS = 1;
+  const STORAGE_KEY = "srs_en_fr_v2";
   const PAIRS_KEY = "srs_en_fr_pairs_v2";
-  const DAILY_KEY = "srs_en_fr_daily_v1";
+  const DAILY_KEY = "srs_en_fr_daily_v2";
   const VOICE_KEY = "srs_en_fr_voice_v1";
 
   const DEFAULT_CARDS = [
@@ -226,6 +226,10 @@
     return d.toISOString().slice(0, 10);
   }
 
+  function cardKey(en, fr) {
+    return en + "::" + fr;
+  }
+
   function normalizePairs(list) {
     return (Array.isArray(list) ? list : []).map(item => {
       const en = String(item && item[0] || "").trim();
@@ -264,6 +268,19 @@
   try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch {}
 
   let queue = [], current = null, revealed = false, bonusMode = false;
+
+  function getCardState(key) {
+    const today = todayStr(0);
+    const raw = progress[key];
+    if (!raw || typeof raw !== "object") {
+      return { box: 0, next: today, dir: "EN→FR" };
+    }
+    return {
+      box: Number.isFinite(raw.box) ? raw.box : 0,
+      next: raw.next || today,
+      dir: raw.dir === "FR→EN" ? "FR→EN" : "EN→FR"
+    };
+  }
 
   function getEnglishVoices() {
     if (!("speechSynthesis" in window)) return [];
@@ -392,10 +409,10 @@
 
   function updateStatsLabel() {
     const today = todayStr(0);
-    const scheduledCount = Object.values(progress).filter(v => v && v.next > today).length;
+    const scheduledCount = pairs.filter(([en, fr]) => getCardState(cardKey(en, fr)).next > today).length;
     const activeCount = current ? 1 : 0;
     const tag = bonusMode ? " • bonus" : "";
-    document.getElementById("stats").textContent = (queue.length + activeCount) + " dues • " + scheduledCount + " planifiées • " + pairs.length + " paires" + tag;
+    document.getElementById("stats").textContent = (queue.length + activeCount) + " dues • " + scheduledCount + " planifiées • " + pairs.length + " cartes" + tag;
   }
 
   function buildQueue() {
@@ -403,14 +420,22 @@
     const today = todayStr(0);
     queue = [];
     for (const [en, fr, note] of pairs) {
-      const example = buildExampleSentence(en);
-      for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
-        const key = dir + "::" + en + "::" + fr;
-        if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
-        const info = progress[key] || { box: 0, next: today };
-        if ((info.next || today) <= today) {
-          queue.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0 });
-        }
+      const key = cardKey(en, fr);
+      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
+      const st = getCardState(key);
+      if (st.next <= today) {
+        const isEnToFr = st.dir === "EN→FR";
+        queue.push({
+          key,
+          en,
+          fr,
+          dir: st.dir,
+          q: isEnToFr ? en : fr,
+          a: isEnToFr ? fr : en,
+          note: note || autoNote(en, fr),
+          example: buildExampleSentence(en),
+          box: st.box
+        });
       }
     }
     queue.sort(() => Math.random() - 0.5);
@@ -422,16 +447,24 @@
     const today = todayStr(0);
     const candidates = [];
     for (const [en, fr, note] of pairs) {
-      const example = buildExampleSentence(en);
-      for (const [dir, q, a] of [["EN→FR", en, fr], ["FR→EN", fr, en]]) {
-        const key = dir + "::" + en + "::" + fr;
-        const seen = getDailyCount(key);
-        if (seen >= MAX_DAILY_REVIEWS) continue;
-        const info = progress[key] || { box: 0, next: today };
-        candidates.push({ key, dir, q, a, note: note || autoNote(en, fr), example, box: info.box || 0, seen });
-      }
+      const key = cardKey(en, fr);
+      if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
+      const st = getCardState(key);
+      const isEnToFr = st.dir === "EN→FR";
+      candidates.push({
+        key,
+        en,
+        fr,
+        dir: st.dir,
+        q: isEnToFr ? en : fr,
+        a: isEnToFr ? fr : en,
+        note: note || autoNote(en, fr),
+        example: buildExampleSentence(en),
+        box: st.box,
+        dueRank: st.next <= today ? 0 : 1
+      });
     }
-    candidates.sort((x, y) => (x.seen - y.seen) || (x.box - y.box) || (Math.random() - 0.5));
+    candidates.sort((x, y) => (x.dueRank - y.dueRank) || (x.box - y.box) || (Math.random() - 0.5));
     bonusMode = true;
     queue = candidates.slice(0, n);
     nextCard();
@@ -458,7 +491,7 @@
     if (!queue.length) {
       current = null;
       document.getElementById("dir").textContent = "Terminé";
-      document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (max 2/jour par carte).";
+      document.getElementById("q").textContent = "Toutes les cartes du jour sont révisées (1 passage max / carte / jour).";
       document.getElementById("meta").textContent = "0 restante";
       setHidden(document.getElementById("step1"), true);
       setHidden(document.getElementById("doneActions"), false);
@@ -466,10 +499,9 @@
       return;
     }
     current = queue.shift();
-    const seenToday = getDailyCount(current.key);
     document.getElementById("dir").textContent = current.dir;
     document.getElementById("q").textContent = current.q;
-    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + " • " + seenToday + "/" + MAX_DAILY_REVIEWS + " aujourd'hui";
+    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + " • 1/jour";
     updateStatsLabel();
   }
 
@@ -494,19 +526,20 @@
 
   window.grade = function (rating) {
     if (!current) return;
-    const seenAfter = incrementDailyCount(current.key);
+    incrementDailyCount(current.key);
     const currentBox = current.box || 0;
 
     if (rating === "again") {
-      progress[current.key] = { box: 0, next: todayStr(0) };
-      if (!bonusMode && seenAfter < MAX_DAILY_REVIEWS) {
-        queue.splice(Math.min(3, queue.length), 0, Object.assign({}, current, { box: 0 }));
-      }
+      progress[current.key] = { box: 0, next: todayStr(1), dir: "EN→FR" };
+    } else if (rating === "hard") {
+      const nextBox = currentBox;
+      const days = SCHEDULES.hard[nextBox];
+      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "EN→FR" };
     } else {
-      const delta = rating === "hard" ? 0 : rating === "easy" ? 2 : 1;
+      const delta = rating === "easy" ? 2 : 1;
       const nextBox = Math.min(currentBox + delta, MAX_BOX);
       const days = SCHEDULES[rating][nextBox];
-      progress[current.key] = { box: nextBox, next: todayStr(days) };
+      progress[current.key] = { box: nextBox, next: todayStr(days), dir: "FR→EN" };
     }
 
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
@@ -529,7 +562,6 @@
     const en = enInput.value.trim();
     const fr = frInput.value.trim();
     const note = noteInput.value.trim() || autoNote(en, fr);
-    const example = buildExampleSentence(en);
 
     feedback.classList.remove("err");
     if (!en || !fr) {
@@ -541,23 +573,29 @@
     const exists = pairs.some(p => p[0].toLowerCase() === en.toLowerCase() && p[1].toLowerCase() === fr.toLowerCase());
     if (exists) {
       feedback.classList.add("err");
-      feedback.textContent = "Cette paire existe déjà dans la liste.";
+      feedback.textContent = "Cette carte existe déjà dans la liste.";
       return;
     }
 
     pairs.push([en, fr, note]);
     savePairs();
 
-    const today = todayStr(0);
-    const newCards = [
-      { key: "EN→FR::" + en + "::" + fr, dir: "EN→FR", q: en, a: fr, note, example, box: 0 },
-      { key: "FR→EN::" + fr + "::" + en, dir: "FR→EN", q: fr, a: en, note, example, box: 0 }
-    ];
-    for (const c of newCards) {
-      progress[c.key] = { box: 0, next: today };
-      queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, c);
-    }
+    const key = cardKey(en, fr);
+    progress[key] = { box: 0, next: todayStr(0), dir: "EN→FR" };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+
+    const cardObj = {
+      key,
+      en,
+      fr,
+      dir: "EN→FR",
+      q: en,
+      a: fr,
+      note,
+      example: buildExampleSentence(en),
+      box: 0
+    };
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, cardObj);
 
     if (!current) nextCard();
     else updateStatsLabel();
@@ -566,7 +604,7 @@
     frInput.value = "";
     noteInput.value = "";
     enInput.focus();
-    feedback.textContent = "Ajouté : " + en + " ↔ " + fr + " (note + audio prêts).";
+    feedback.textContent = "Ajouté : " + en + " ↔ " + fr + " (commence en EN → FR).";
   };
 
   document.getElementById("newNote").addEventListener("keydown", function (e) {
