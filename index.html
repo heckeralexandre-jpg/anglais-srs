@@ -24,8 +24,11 @@
     .note { margin-top:12px; padding:10px 14px; border-radius:12px; background:#f2f5f9; color:#3a3a3c; font-size:14px; line-height:1.45; max-width:100%; font-style:italic; }
     .audio-box { margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
     .audio-sentence { font-size:14px; color:#1d1d1f; background:#eef4ff; border-radius:10px; padding:8px 12px; max-width:100%; }
+    .audio-controls { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
     .speak-btn { background:#e8f1fc; color:var(--blue); padding:9px 14px; border-radius:10px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
     .speak-btn:disabled { opacity:.55; cursor:default; }
+    .voice-select { border:1px solid var(--border); background:#fff; color:var(--txt); border-radius:10px; padding:8px 10px; font-size:13px; max-width:210px; }
+    .voice-hint { font-size:12px; color:var(--muted); }
     .btns { display:flex; gap:12px; margin-top:18px; }
     .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
     @media (max-width: 460px) {
@@ -71,7 +74,11 @@
     <div class="note is-hidden" id="note"></div>
     <div class="audio-box is-hidden" id="audioBox">
       <div class="audio-sentence" id="audioSentence"></div>
-      <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
+      <div class="audio-controls">
+        <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
+        <select class="voice-select" id="voiceSelect" aria-label="Voix anglaise" onchange="saveVoicePreference()"></select>
+      </div>
+      <div class="voice-hint" id="voiceHint"></div>
     </div>
   </div>
   <div class="btns" id="step1">
@@ -126,6 +133,7 @@
   const STORAGE_KEY = "srs_en_fr_v1";
   const PAIRS_KEY = "srs_en_fr_pairs_v2";
   const DAILY_KEY = "srs_en_fr_daily_v1";
+  const VOICE_KEY = "srs_en_fr_voice_v1";
 
   const DEFAULT_CARDS = [
     [
@@ -252,7 +260,66 @@
     try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch {}
   }
 
+  let selectedVoiceURI = "";
+  try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch {}
+
   let queue = [], current = null, revealed = false, bonusMode = false;
+
+  function getEnglishVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    const enVoices = all.filter(v => /^en[-_]/i.test(v.lang));
+    const priority = v => {
+      const l = v.lang.toLowerCase();
+      if (l.startsWith("en-gb")) return 0;
+      if (l.startsWith("en-us")) return 1;
+      if (l.startsWith("en-ie") || l.startsWith("en-au")) return 2;
+      return 3;
+    };
+    return enVoices.sort((a, b) => priority(a) - priority(b) || a.name.localeCompare(b.name));
+  }
+
+  function populateVoices() {
+    const sel = document.getElementById("voiceSelect");
+    const hint = document.getElementById("voiceHint");
+    if (!sel) return;
+    const enVoices = getEnglishVoices();
+    const prev = sel.value || selectedVoiceURI;
+    sel.innerHTML = "";
+
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "";
+    autoOpt.textContent = enVoices.length ? "Voix EN auto" : "Voix EN indisponible";
+    sel.appendChild(autoOpt);
+
+    for (const v of enVoices) {
+      const opt = document.createElement("option");
+      opt.value = v.voiceURI;
+      opt.textContent = v.name + " (" + v.lang + ")";
+      sel.appendChild(opt);
+    }
+
+    if (prev && enVoices.some(v => v.voiceURI === prev)) {
+      sel.value = prev;
+    } else if (enVoices.length) {
+      sel.value = enVoices[0].voiceURI;
+      selectedVoiceURI = enVoices[0].voiceURI;
+    }
+
+    if (hint) {
+      hint.textContent = enVoices.length
+        ? "Voix active : " + (enVoices.find(v => v.voiceURI === sel.value) || enVoices[0]).name
+        : "Aucune voix anglaise détectée : installe une voix EN dans les réglages système.";
+    }
+  }
+
+  window.saveVoicePreference = function () {
+    const sel = document.getElementById("voiceSelect");
+    if (!sel) return;
+    selectedVoiceURI = sel.value;
+    try { localStorage.setItem(VOICE_KEY, selectedVoiceURI); } catch {}
+    populateVoices();
+  };
 
   function stopSpeech() {
     try {
@@ -260,19 +327,15 @@
     } catch {}
   }
 
-  window.speakExample = function () {
-    if (!current || !current.example) return;
-    if (!("speechSynthesis" in window)) {
-      alert("La synthèse vocale n'est pas disponible sur ce navigateur.");
-      return;
+  function launchUtterance(text, voice) {
+    const utter = new SpeechSynthesisUtterance(text);
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
+    } else {
+      utter.lang = "en-GB";
     }
-    stopSpeech();
-    const utter = new SpeechSynthesisUtterance(current.example);
-    const voices = window.speechSynthesis.getVoices() || [];
-    const enVoice = voices.find(v => /^en[-_](GB|US)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-    if (enVoice) utter.voice = enVoice;
-    utter.lang = enVoice ? enVoice.lang : "en-US";
-    utter.rate = 0.96;
+    utter.rate = 0.94;
 
     const btn = document.getElementById("speakBtn");
     btn.disabled = true;
@@ -284,6 +347,28 @@
     utter.onend = restore;
     utter.onerror = restore;
     window.speechSynthesis.speak(utter);
+  }
+
+  window.speakExample = function () {
+    if (!current || !current.example) return;
+    if (!("speechSynthesis" in window)) {
+      alert("La synthèse vocale n'est pas disponible sur ce navigateur.");
+      return;
+    }
+    stopSpeech();
+    populateVoices();
+    const enVoices = getEnglishVoices();
+    const chosen = enVoices.find(v => v.voiceURI === (document.getElementById("voiceSelect").value || selectedVoiceURI)) || enVoices[0];
+
+    if (!chosen) {
+      setTimeout(() => {
+        populateVoices();
+        const retryVoices = getEnglishVoices();
+        launchUtterance(current.example, retryVoices[0] || null);
+      }, 150);
+      return;
+    }
+    launchUtterance(current.example, chosen);
   };
 
   function getDailyCount(key) {
@@ -402,6 +487,7 @@
     }
     document.getElementById("audioSentence").textContent = "« " + current.example + " »";
     setHidden(document.getElementById("audioBox"), false);
+    populateVoices();
     setHidden(document.getElementById("step1"), true);
     setHidden(document.getElementById("step2"), false);
   };
@@ -519,7 +605,10 @@
   };
 
   try {
-    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
     buildQueue();
   } catch (err) {
     document.getElementById("dir").textContent = "Erreur";
