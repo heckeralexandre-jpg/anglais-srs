@@ -468,7 +468,8 @@
   window.startBonusSession = function (count) {
     const n = count || 5;
     const today = todayStr(0);
-    const candidates = [];
+    let candidates = [];
+
     for (const [en, fr, note] of pairs) {
       const key = cardKey(en, fr);
       if (getDailyCount(key) >= MAX_DAILY_REVIEWS) continue;
@@ -487,6 +488,27 @@
         dueRank: st.next <= today ? 0 : 1
       });
     }
+
+    if (!candidates.length) {
+      for (const [en, fr, note] of pairs) {
+        const key = cardKey(en, fr);
+        const st = getCardState(key);
+        const isEnToFr = st.dir === "EN→FR";
+        candidates.push({
+          key,
+          en,
+          fr,
+          dir: st.dir,
+          q: isEnToFr ? en : fr,
+          a: isEnToFr ? fr : en,
+          note: note || autoNote(en, fr),
+          example: buildExampleSentence(en),
+          box: st.box,
+          dueRank: st.next <= today ? 0 : 1
+        });
+      }
+    }
+
     candidates.sort((x, y) => (x.dueRank - y.dueRank) || (x.box - y.box) || (Math.random() - 0.5));
     bonusMode = true;
     queue = candidates.slice(0, n);
@@ -524,7 +546,7 @@
     current = queue.shift();
     document.getElementById("dir").textContent = current.dir;
     document.getElementById("q").textContent = current.q;
-    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + " • 1/jour";
+    document.getElementById("meta").textContent = "Boîte " + current.box + "/" + MAX_BOX + (bonusMode ? " • bonus" : " • 1/jour");
     updateStatsLabel();
   }
 
