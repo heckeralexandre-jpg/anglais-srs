@@ -380,22 +380,28 @@
       if (seenKeys[k]) continue;
       seenKeys[k] = true;
       var note = String((item && item[2]) || "").trim() || autoNote(en, fr);
-      var ex = String((item && item[3]) || "").trim() || buildExampleSentence(en);
+      var rawEx = String((item && item[3]) || "").trim();
+      var ex = (!rawEx || /try working/i.test(rawEx)) ? buildExampleSentence(en) : rawEx;
       out.push([en, fr, note, ex]);
     }
     return out;
   }
   function mergePairs(localList, remoteList) {
+    var remoteNorm = normalizePairs(remoteList);
+    var localNorm = normalizePairs(localList);
     var map = {}, order = [];
-    function addAll(list, preferOverwrite) {
-      for (var i = 0; i < list.length; i++) {
-        var item = list[i], k = cardKey(item[0], item[1]);
-        if (!map[k]) { map[k] = item; order.push(k); }
-        else if (preferOverwrite) { map[k] = item; }
+    for (var i = 0; i < remoteNorm.length; i++) {
+      var rItem = remoteNorm[i], rk = cardKey(rItem[0], rItem[1]);
+      map[rk] = rItem;
+      order.push(rk);
+    }
+    for (var j = 0; j < localNorm.length; j++) {
+      var lItem = localNorm[j], lk = cardKey(lItem[0], lItem[1]);
+      if (!map[lk]) {
+        map[lk] = lItem;
+        order.push(lk);
       }
     }
-    addAll(normalizePairs(remoteList), true);
-    addAll(normalizePairs(localList), true);
     return order.map(function (k) { return map[k]; });
   }
   function parseTSV(text) {
@@ -824,8 +830,7 @@
     }).then(function (data) {
       var remotePairs = Array.isArray(data) ? data : (data && Array.isArray(data.pairs) ? data.pairs : null);
       if (remotePairs && remotePairs.length) {
-        var hadLocalPairs = Boolean(safeJSONParse(PAIRS_KEY, null));
-        pairs = hadLocalPairs ? mergePairs(pairs, remotePairs) : normalizePairs(remotePairs);
+        pairs = mergePairs(pairs, remotePairs);
         savePairs();
         document.getElementById("syncStatus").textContent = "Deck synchronisée via cards.json (" + pairs.length + " cartes).";
       }

@@ -1,0 +1,1336 @@
+{
+  "pairs": [
+    [
+      "Are you all settled in?",
+      "Est-ce que tu es bien installé ?",
+      "",
+      ""
+    ],
+    [
+      "It always ends up sticking! / sinking in!",
+      "Ça finit toujours par rentrer !",
+      "",
+      ""
+    ],
+    [
+      "It so happened that",
+      "Il se trouve que",
+      "",
+      ""
+    ],
+    [
+      "It sits better with me",
+      "Ça me convient mieux / ça passe mieux",
+      "",
+      ""
+    ],
+    [
+      "To divert attention from what matters most",
+      "Détourner l'attention de l'essentiel",
+      "",
+      ""
+    ],
+    [
+      "You got home safely?",
+      "Tu es bien rentré ?",
+      "",
+      ""
+    ],
+    [
+      "How long has this place been around?",
+      "Depuis combien de temps cet endroit existe-t-il ?",
+      "",
+      ""
+    ],
+    [
+      "It feels good to get away to the countryside",
+      "Ça fait du bien de s'échapper à la campagne",
+      "",
+      ""
+    ],
+    [
+      "It's not worth it / the trouble",
+      "Ça n'en vaut pas la peine",
+      "",
+      ""
+    ],
+    [
+      "How long has it been since you last saw her?",
+      "Combien de temps s'est écoulé depuis la dernière fois que tu l'as vue ?",
+      "",
+      ""
+    ],
+    [
+      "It can't be helped",
+      "On n'y peut rien",
+      "",
+      ""
+    ],
+    [
+      "I might have known!",
+      "J'aurais dû m'en douter !",
+      "",
+      ""
+    ],
+    [
+      "Strange though it may seem, he is right.",
+      "Aussi étrange que cela puisse paraître, il a raison.",
+      "",
+      ""
+    ],
+    [
+      "There is not enough density",
+      "Il n'y a pas assez de densité",
+      "",
+      ""
+    ],
+    [
+      "Couldn't we rather do it the other way around?",
+      "Ne pourrait-on pas plutôt faire l'inverse ?",
+      "",
+      ""
+    ],
+    [
+      "You should never let yourself be pushed around",
+      "Il ne faut jamais se laisser malmener / marcher sur les pieds",
+      "",
+      ""
+    ],
+    [
+      "She's losing it / She's blowing a fuse / She's snapping",
+      "Elle perd son sang-froid / elle pète les plombs",
+      "",
+      ""
+    ],
+    [
+      "I can't make out this sound",
+      "Je n'arrive pas à distinguer / comprendre ce son",
+      "",
+      ""
+    ],
+    [
+      "It's not worth doing this",
+      "Ça ne vaut pas la peine de faire ça",
+      "",
+      ""
+    ],
+    [
+      "There is no point in doing that",
+      "Ça ne sert à rien de faire ça",
+      "",
+      ""
+    ],
+    [
+      "There is no need to do this",
+      "Il n'y a pas besoin de faire ça",
+      "",
+      ""
+    ],
+    [
+      "Isn't it already?",
+      "Ce n'est pas déjà le cas ?",
+      "",
+      ""
+    ],
+    [
+      "Let's take a listen",
+      "Écoutons ça",
+      "",
+      ""
+    ],
+    [
+      "Let's get to work",
+      "Mettons-nous au travail",
+      "",
+      ""
+    ],
+    [
+      "The dynamic range for cinema is different than for TV",
+      "La plage dynamique pour le cinéma est différente de celle de la télévision",
+      "",
+      ""
+    ],
+    [
+      "I'm sure it'll work out",
+      "Je suis sûr que ça va le faire / s'arranger",
+      "",
+      ""
+    ],
+    [
+      "I'll get there",
+      "Je vais y arriver",
+      "",
+      ""
+    ],
+    [
+      "It's been a long time since that happened",
+      "Ça fait longtemps que ce n'est pas arrivé",
+      "",
+      ""
+    ],
+    [
+      "It's coming along nicely",
+      "Ça avance bien",
+      "",
+      ""
+    ],
+    [
+      "I'm well on my way with the editing",
+      "J'ai bien avancé sur le montage",
+      "",
+      ""
+    ],
+    [
+      "I'm getting on well with my work",
+      "J'avance bien dans mon travail",
+      "",
+      ""
+    ],
+    [
+      "I've come quite a long way",
+      "J'ai pas mal avancé / j'ai parcouru un bon bout de chemin",
+      "",
+      ""
+    ],
+    [
+      "I need to move forward with the edit",
+      "Je dois avancer sur le montage",
+      "",
+      ""
+    ],
+    [
+      "I'm well underway with the sound cleaning",
+      "Je suis bien avancé dans le nettoyage son",
+      "",
+      ""
+    ],
+    [
+      "I'm making good headway with the edit",
+      "Je fais de bons progrès sur le montage",
+      "",
+      ""
+    ],
+    [
+      "By then, I will have made more progress with my work",
+      "D'ici là, j'aurai encore avancé dans mon travail",
+      "",
+      ""
+    ],
+    [
+      "By that time, I'll be further along with my work",
+      "À ce moment-là, je serai plus avancé dans mon travail",
+      "",
+      ""
+    ],
+    [
+      "I want to refine this",
+      "Je veux affiner / peaufiner ça",
+      "",
+      ""
+    ],
+    [
+      "I need to take another pass at this",
+      "Je dois refaire une passe là-dessus",
+      "",
+      ""
+    ],
+    [
+      "I need to rework this",
+      "Je dois retravailler ça",
+      "",
+      ""
+    ],
+    [
+      "It won't cut it",
+      "Ça ne suffira pas / ça ne sera pas à la hauteur",
+      "",
+      ""
+    ],
+    [
+      "Did you have a good trip? Where are you staying?",
+      "Tu as fait un bon voyage ? Où est-ce que tu loges ?",
+      "",
+      ""
+    ],
+    [
+      "Endorse",
+      "Approuver / soutenir",
+      "",
+      ""
+    ],
+    [
+      "What can they do apart from stealing?",
+      "Que peuvent-ils faire à part voler ?",
+      "",
+      ""
+    ],
+    [
+      "I had some work done at my home",
+      "J'ai fait faire des travaux chez moi",
+      "",
+      ""
+    ],
+    [
+      "It depends on whether she agrees",
+      "Ça dépend si elle est d'accord",
+      "",
+      ""
+    ],
+    [
+      "Stop fidgeting on your seat!",
+      "Arrête de gigoter sur ta chaise !",
+      "",
+      ""
+    ],
+    [
+      "Her life is all mapped out",
+      "Sa vie est toute tracée",
+      "",
+      ""
+    ],
+    [
+      "She untangles her earphones",
+      "Elle démêle ses écouteurs",
+      "",
+      ""
+    ],
+    [
+      "To exude a fragrance",
+      "Dégager un parfum",
+      "",
+      ""
+    ],
+    [
+      "If we want success, we must go even further",
+      "Si nous voulons réussir, nous devons aller encore plus loin",
+      "",
+      ""
+    ],
+    [
+      "A pesky fly",
+      "Une mouche agaçante",
+      "",
+      ""
+    ],
+    [
+      "Financial burden",
+      "Fardeau / charge financière",
+      "",
+      ""
+    ],
+    [
+      "Lingering effect",
+      "Effet persistant",
+      "",
+      ""
+    ],
+    [
+      "Fleeting moment",
+      "Moment éphémère / fugace",
+      "",
+      ""
+    ],
+    [
+      "Offbeat humour",
+      "Humour décalé / atypique",
+      "",
+      ""
+    ],
+    [
+      "Hardship",
+      "Difficulté / épreuve / contrainte",
+      "",
+      ""
+    ],
+    [
+      "Referred to as",
+      "Appelé / désigné comme",
+      "",
+      ""
+    ],
+    [
+      "I can't commit to any timeline",
+      "Je ne peux m'engager sur aucun délai",
+      "",
+      ""
+    ],
+    [
+      "No matter how hard I try, I'm always going to fail",
+      "J'ai beau essayer, je vais toujours échouer",
+      "",
+      ""
+    ],
+    [
+      "He can't comply with (abide by) the outcome of the elections",
+      "Il ne peut pas se conformer au résultat des élections",
+      "",
+      ""
+    ],
+    [
+      "Despite his conceited demeanor, he lacks true confidence in himself",
+      "Malgré son attitude prétentieuse, il manque d'une vraie confiance en lui",
+      "",
+      ""
+    ],
+    [
+      "Seamlessly",
+      "Parfaitement / harmonieusement / sans couture",
+      "",
+      ""
+    ],
+    [
+      "Overlook",
+      "Négliger / omettre / ne pas remarquer",
+      "",
+      ""
+    ],
+    [
+      "I passed by earlier but you were not here",
+      "Je suis passé plus tôt mais tu n'étais pas là",
+      "",
+      ""
+    ],
+    [
+      "Callous",
+      "Insensible / impitoyable / dur",
+      "",
+      ""
+    ],
+    [
+      "Reoffend (a repeat offender)",
+      "Récidiver (un récidiviste)",
+      "",
+      ""
+    ],
+    [
+      "Deterrent",
+      "Dissuasif",
+      "",
+      ""
+    ],
+    [
+      "Gullible",
+      "Crédule / naïf",
+      "",
+      ""
+    ],
+    [
+      "Astute",
+      "Astucieux",
+      "",
+      ""
+    ],
+    [
+      "Albeit",
+      "Quoique / bien que",
+      "",
+      ""
+    ],
+    [
+      "Reportedly",
+      "D'après certaines sources / selon les informations",
+      "",
+      ""
+    ],
+    [
+      "Rummage",
+      "Fouiller",
+      "",
+      ""
+    ],
+    [
+      "His remoteness from decision-making left others feeling burdened by responsibility",
+      "Son éloignement de la prise de décision a laissé les autres accablés par les responsabilités",
+      "",
+      ""
+    ],
+    [
+      "While it has nothing to do with that",
+      "Alors que ça n'a rien à voir avec ça",
+      "",
+      ""
+    ],
+    [
+      "I was immersed and steeped in a culture",
+      "J'étais immergé et imprégné d'une culture",
+      "",
+      ""
+    ],
+    [
+      "Fear of failure can easily pervade one's mind, hindering potential and progress",
+      "La peur de l'échec peut facilement envahir l'esprit, freinant le potentiel et les progrès",
+      "",
+      ""
+    ],
+    [
+      "Either way",
+      "Peu importe / dans les deux cas",
+      "",
+      ""
+    ],
+    [
+      "As of",
+      "À partir de (date/heure)",
+      "",
+      ""
+    ],
+    [
+      "Conceal",
+      "Dissimuler / cacher",
+      "",
+      ""
+    ],
+    [
+      "Aghast / Appalled",
+      "Consterné / horrifié",
+      "",
+      ""
+    ],
+    [
+      "Distressed",
+      "En détresse / en difficulté",
+      "",
+      ""
+    ],
+    [
+      "Gibberish",
+      "Charabias",
+      "",
+      ""
+    ],
+    [
+      "Hold out against",
+      "Résister à / supporter",
+      "",
+      ""
+    ],
+    [
+      "She doesn't have to put up with kids who misbehave",
+      "Elle n'a pas à supporter des enfants qui se comportent mal",
+      "",
+      ""
+    ],
+    [
+      "Tell off",
+      "Engueuler / réprimander",
+      "",
+      ""
+    ],
+    [
+      "Put off",
+      "Reporter / remettre à plus tard",
+      "",
+      ""
+    ],
+    [
+      "To hold back from doing",
+      "Se garder de faire / se retenir de faire",
+      "",
+      ""
+    ],
+    [
+      "Soothe",
+      "Apaiser / soulager",
+      "",
+      ""
+    ],
+    [
+      "Insightful",
+      "Perspicace",
+      "",
+      ""
+    ],
+    [
+      "Open up / blossom",
+      "S'épanouir / s'ouvrir",
+      "",
+      ""
+    ],
+    [
+      "Thrive",
+      "Prospérer / se développer",
+      "",
+      ""
+    ],
+    [
+      "To topple the government",
+      "Renverser le gouvernement",
+      "",
+      ""
+    ],
+    [
+      "Compelled",
+      "Contraint / forcé",
+      "",
+      ""
+    ],
+    [
+      "Compelling",
+      "Captivant / convaincant",
+      "",
+      ""
+    ],
+    [
+      "Are we there yet?",
+      "On est bientôt arrivé ?",
+      "",
+      ""
+    ],
+    [
+      "How long till they get here?",
+      "Combien de temps avant qu'ils n'arrivent ?",
+      "",
+      ""
+    ],
+    [
+      "Deceive oneself",
+      "Se tromper / se leurrer",
+      "",
+      ""
+    ],
+    [
+      "Discard",
+      "Jeter / écarter",
+      "",
+      ""
+    ],
+    [
+      "His popularity rating has plummeted",
+      "Sa cote de popularité s'est effondrée",
+      "",
+      ""
+    ],
+    [
+      "He's summoned by the police",
+      "Il est convoqué par la police",
+      "",
+      ""
+    ],
+    [
+      "So much so that",
+      "Si bien que",
+      "",
+      ""
+    ],
+    [
+      "How long has this been going on?",
+      "Depuis combien de temps ça dure ?",
+      "",
+      ""
+    ],
+    [
+      "Deny",
+      "Nier",
+      "",
+      ""
+    ],
+    [
+      "Rely on",
+      "Compter sur",
+      "",
+      ""
+    ],
+    [
+      "To prevent",
+      "Empêcher",
+      "",
+      ""
+    ],
+    [
+      "To be taken for granted",
+      "Être tenu pour acquis",
+      "",
+      ""
+    ],
+    [
+      "To pop into town",
+      "Faire un saut en ville",
+      "",
+      ""
+    ],
+    [
+      "To be down for",
+      "Être partant pour",
+      "",
+      ""
+    ],
+    [
+      "To get down to",
+      "Se mettre à",
+      "",
+      ""
+    ],
+    [
+      "Seldom",
+      "Rarement",
+      "",
+      ""
+    ],
+    [
+      "Heist",
+      "Un casse",
+      "",
+      ""
+    ],
+    [
+      "Bruise",
+      "Bleu / ecchymose",
+      "",
+      ""
+    ],
+    [
+      "Shield",
+      "Protéger",
+      "",
+      ""
+    ],
+    [
+      "Spare",
+      "Épargner / sauver",
+      "",
+      ""
+    ],
+    [
+      "Ditched",
+      "Lagué / abandonné",
+      "",
+      ""
+    ],
+    [
+      "A forsaken place",
+      "Un lieu désert / abandonné / maudit",
+      "",
+      ""
+    ],
+    [
+      "A plundering",
+      "Un pillage / spoliation",
+      "",
+      ""
+    ],
+    [
+      "Sleeve",
+      "Manche",
+      "",
+      ""
+    ],
+    [
+      "Splatter",
+      "Éclaboussure",
+      "",
+      ""
+    ],
+    [
+      "Get out / off",
+      "Sors / descends",
+      "",
+      ""
+    ],
+    [
+      "Butt out",
+      "Mêle-toi de tes affaires",
+      "",
+      ""
+    ],
+    [
+      "For sure",
+      "Bien sûr / c'est sûr",
+      "",
+      ""
+    ],
+    [
+      "Reckless",
+      "Imprudent / téméraire",
+      "",
+      ""
+    ],
+    [
+      "It's bold, it's daring",
+      "C'est audacieux, c'est osé",
+      "",
+      ""
+    ],
+    [
+      "A skosh",
+      "Un tantinet / un chouia",
+      "",
+      ""
+    ],
+    [
+      "To live off handouts",
+      "Vivre de la charité / d'aides",
+      "",
+      ""
+    ],
+    [
+      "Nothing could soothe her",
+      "Rien ne pouvait la soulager",
+      "",
+      ""
+    ],
+    [
+      "Array",
+      "Éventail / réseau / tableau",
+      "",
+      ""
+    ],
+    [
+      "Aimed at",
+      "Destiné à / visant à",
+      "",
+      ""
+    ],
+    [
+      "Convicted",
+      "Condamné / reconnu coupable",
+      "",
+      ""
+    ],
+    [
+      "This is geared to fail",
+      "C'est voué à l'échec",
+      "",
+      ""
+    ],
+    [
+      "Merely",
+      "Simplement / uniquement",
+      "",
+      ""
+    ],
+    [
+      "He grew a beard (his hair)",
+      "Il s'est laissé pousser la barbe (les cheveux)",
+      "",
+      ""
+    ],
+    [
+      "Likely to",
+      "Susceptible de",
+      "",
+      ""
+    ],
+    [
+      "Seemingly",
+      "Apparemment",
+      "",
+      ""
+    ],
+    [
+      "Basically / essentially / mainly",
+      "En gros / essentiellement / principalement",
+      "",
+      ""
+    ],
+    [
+      "Endeavour",
+      "Tentative / effort / entreprise",
+      "",
+      ""
+    ],
+    [
+      "Convey a message",
+      "Transmettre un message",
+      "",
+      ""
+    ],
+    [
+      "Overwhelming odds",
+      "Des chances infimes / un rapport de force écrasant",
+      "",
+      ""
+    ],
+    [
+      "Begrudgingly",
+      "À contrecœur",
+      "",
+      ""
+    ],
+    [
+      "Don't mess with…",
+      "Ne cherche pas des noises à… / ne joue pas avec…",
+      "",
+      ""
+    ],
+    [
+      "To lay it on thick",
+      "En faire des tonnes / en rajouter",
+      "",
+      ""
+    ],
+    [
+      "To bend over backwards",
+      "Se plier en quatre",
+      "",
+      ""
+    ],
+    [
+      "Cocky",
+      "Arrogant / prétentieux",
+      "",
+      ""
+    ],
+    [
+      "Outstanding",
+      "Remarquable / exceptionnel",
+      "",
+      ""
+    ],
+    [
+      "Country bumpkin",
+      "Plouc / campagnard",
+      "",
+      ""
+    ],
+    [
+      "To make ends meet",
+      "Joindre les deux bouts",
+      "",
+      ""
+    ],
+    [
+      "Twice as much… as",
+      "Deux fois plus de… que",
+      "",
+      ""
+    ],
+    [
+      "And then, all of a sudden",
+      "Et puis, tout à coup",
+      "",
+      ""
+    ],
+    [
+      "To rely on you",
+      "Compter sur toi",
+      "",
+      ""
+    ],
+    [
+      "To get yelled at by someone",
+      "Se faire crier dessus par quelqu'un",
+      "",
+      ""
+    ],
+    [
+      "A misfit family rely on petty crimes to cope with a life of poverty",
+      "Une famille marginale compte sur la petite délinquance pour faire face à une vie de pauvreté",
+      "",
+      ""
+    ],
+    [
+      "Julie said she had work to do but that she would try to drop by anyway",
+      "Julie a dit qu'elle avait du travail mais qu'elle essaierait de passer quand même",
+      "",
+      ""
+    ],
+    [
+      "He has shaved off his beard so that he can't be recognised",
+      "Il s'est rasé la barbe pour ne pas être reconnu",
+      "",
+      ""
+    ],
+    [
+      "To assess / to evaluate",
+      "Évaluer",
+      "",
+      ""
+    ],
+    [
+      "Unbearable / unsustainable",
+      "Insupportable / intenable",
+      "",
+      ""
+    ],
+    [
+      "That's not what we agreed upon",
+      "Ce n'est pas ce sur quoi nous nous étions mis d'accord",
+      "",
+      ""
+    ],
+    [
+      "I'm assuming this is urgent",
+      "Je suppose que c'est urgent",
+      "",
+      ""
+    ],
+    [
+      "To devote myself to…",
+      "Me consacrer à…",
+      "",
+      ""
+    ],
+    [
+      "He was at a loss to explain…",
+      "Il était bien en peine d'expliquer…",
+      "",
+      ""
+    ],
+    [
+      "There are a lot of loose ends as students are scrambling to finish hard lock",
+      "Il y a beaucoup de détails non réglés alors que les étudiants se dépêchent de finir le montage définitif",
+      "",
+      ""
+    ],
+    [
+      "Did you manage to move on?",
+      "As-tu réussi à tourner la page / passer à autre chose ?",
+      "",
+      ""
+    ],
+    [
+      "Enjoy! / Good luck for the future / All the best / Keep up the good work",
+      "Profite bien ! / Bonne chance pour la suite / Tous mes vœux / Continue comme ça",
+      "",
+      ""
+    ],
+    [
+      "At some point",
+      "À un moment donné",
+      "",
+      ""
+    ],
+    [
+      "A damn sight better",
+      "Sacrément mieux / bien mieux",
+      "",
+      ""
+    ],
+    [
+      "I can't help but think that…",
+      "Je ne peux pas m'empêcher de penser que…",
+      "",
+      ""
+    ],
+    [
+      "Carry out",
+      "Effectuer / mener",
+      "",
+      ""
+    ],
+    [
+      "Made up of",
+      "Constitué de / composé de",
+      "",
+      ""
+    ],
+    [
+      "Take over from",
+      "Prendre la suite de",
+      "",
+      ""
+    ],
+    [
+      "We agreed upon",
+      "On s'était mis d'accord sur",
+      "",
+      ""
+    ],
+    [
+      "Pull over",
+      "Se ranger sur le côté (en voiture)",
+      "",
+      ""
+    ],
+    [
+      "Fold up",
+      "Replier / plier",
+      "",
+      ""
+    ],
+    [
+      "She cheats on her husband",
+      "Elle trompe son mari",
+      "",
+      ""
+    ],
+    [
+      "Hanging out with",
+      "Traîner avec",
+      "",
+      ""
+    ],
+    [
+      "To be grounded",
+      "Être puni (consigné à la maison)",
+      "",
+      ""
+    ],
+    [
+      "It turns out that… / It so happens that…",
+      "Il s'avère que… / il se trouve que…",
+      "",
+      ""
+    ],
+    [
+      "That has run aground",
+      "Ça a échoué / ça a capoté",
+      "",
+      ""
+    ],
+    [
+      "Look up to",
+      "Admirer / respecter",
+      "",
+      ""
+    ],
+    [
+      "Look down on / be contemptuous / scornful",
+      "Mépriser / regarder de haut",
+      "",
+      ""
+    ],
+    [
+      "Nearly there?",
+      "On y est presque ?",
+      "",
+      ""
+    ],
+    [
+      "Sulk",
+      "Faire la gueule / bouder",
+      "",
+      ""
+    ],
+    [
+      "Take (sit) an exam",
+      "Passer un examen",
+      "",
+      ""
+    ],
+    [
+      "Arouse something in",
+      "Susciter quelque chose chez",
+      "",
+      ""
+    ],
+    [
+      "To whom many things happen",
+      "À qui il arrive beaucoup de choses",
+      "",
+      ""
+    ],
+    [
+      "A movie whose title is…",
+      "Un film dont le titre est…",
+      "",
+      ""
+    ],
+    [
+      "To piss off",
+      "Faire chier / énerver",
+      "",
+      ""
+    ],
+    [
+      "The other day, I came across Paul (ran into)",
+      "L'autre jour, je suis tombé sur Paul",
+      "",
+      ""
+    ],
+    [
+      "Vomit / throw up",
+      "Vomir",
+      "",
+      ""
+    ],
+    [
+      "Puzzling",
+      "Déroutant / perplexe",
+      "",
+      ""
+    ],
+    [
+      "They tend to favour a French movie over a foreign one",
+      "Ils ont tendance à préférer un film français à un film étranger",
+      "",
+      ""
+    ],
+    [
+      "Scornful",
+      "Méprisant",
+      "",
+      ""
+    ],
+    [
+      "Sickened",
+      "Dégoûté / écœuré",
+      "",
+      ""
+    ],
+    [
+      "I hope you weren't",
+      "J'espère que tu ne l'étais pas",
+      "",
+      ""
+    ],
+    [
+      "When you come, we'll do many things",
+      "Quand tu viendras, nous ferons plein de choses",
+      "",
+      ""
+    ],
+    [
+      "Beneath",
+      "En dessous / sous",
+      "",
+      ""
+    ],
+    [
+      "To be strained to do something",
+      "Avoir du mal / être tendu pour faire quelque chose",
+      "",
+      ""
+    ],
+    [
+      "I'm having trouble doing it",
+      "J'ai du mal à le faire",
+      "",
+      ""
+    ],
+    [
+      "I'm struggling to do it",
+      "Je lutte / je galère à le faire",
+      "",
+      ""
+    ],
+    [
+      "Too bad for her / never mind",
+      "Tant pis pour elle / peu importe",
+      "",
+      ""
+    ],
+    [
+      "Undergo",
+      "Subir (une opération, une transformation, un changement)",
+      "",
+      ""
+    ],
+    [
+      "To brace yourself for",
+      "Se préparer à (un choc)",
+      "",
+      ""
+    ],
+    [
+      "A likely charge",
+      "Une probable inculpation",
+      "",
+      ""
+    ],
+    [
+      "Guesswork",
+      "Supposition / conjoncture",
+      "",
+      ""
+    ],
+    [
+      "Indict",
+      "Inculper",
+      "",
+      ""
+    ],
+    [
+      "Attempt to play down",
+      "Tenter de minimiser",
+      "",
+      ""
+    ],
+    [
+      "The amounts financed per project range from €50,000 to €500,000",
+      "Les montants financés par projet vont de 50 000 € à 500 000 €",
+      "",
+      ""
+    ],
+    [
+      "Still",
+      "Quand même / tout de même",
+      "",
+      ""
+    ],
+    [
+      "Yet, however",
+      "Pourtant / cependant",
+      "",
+      ""
+    ],
+    [
+      "Allegedly",
+      "Prétendument",
+      "",
+      ""
+    ],
+    [
+      "Genuine",
+      "Réel / authentique",
+      "",
+      ""
+    ],
+    [
+      "Retaliatory measures",
+      "Mesures de représailles",
+      "",
+      ""
+    ],
+    [
+      "Occurs",
+      "Se produit / survient / a lieu",
+      "",
+      ""
+    ],
+    [
+      "I'm not much further behind",
+      "Je ne suis pas beaucoup plus en retard",
+      "",
+      ""
+    ],
+    [
+      "Wishful thinking",
+      "Vœu pieux",
+      "",
+      ""
+    ],
+    [
+      "Having said that",
+      "Cela dit",
+      "",
+      ""
+    ],
+    [
+      "Jeopardize",
+      "Compromettre / mettre en péril",
+      "",
+      ""
+    ],
+    [
+      "Play devil's advocate",
+      "Jouer l'avocat du diable",
+      "",
+      ""
+    ],
+    [
+      "Don't pull my leg!",
+      "Ne te paye pas ma tête !",
+      "",
+      ""
+    ],
+    [
+      "Stop beating around the bush",
+      "Arrête de tourner autour du pot",
+      "",
+      ""
+    ],
+    [
+      "To get the hang of",
+      "Se familiariser avec / prendre le coup de main",
+      "",
+      ""
+    ],
+    [
+      "It goes without saying",
+      "Cela va sans dire",
+      "",
+      ""
+    ]
+  ]
+}
