@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Révision Anglais SRS</title>
   <style>
-    :root { --bg:#f5f5f7; --card:#fff; --txt:#1d1d1f; --muted:#6e6e73; --blue:#0066cc; --again-bg:#ffe5e8; --again-txt:#d70015; --hard-bg:#fff0df; --hard-txt:#c95600; --good-bg:#fff8db; --good-txt:#8f6d00; --easy-bg:#e3f6e8; --easy-txt:#1e7e34; }
+    :root {
+      --bg:#f5f5f7; --card:#fff; --txt:#1d1d1f; --muted:#6e6e73; --blue:#0066cc; --border:#d2d2d7;
+      --again-bg:#ffe5e8; --again-txt:#d70015;
+      --hard-bg:#fff0df; --hard-txt:#c95600;
+      --good-bg:#fff8db; --good-txt:#8f6d00;
+      --easy-bg:#e3f6e8; --easy-txt:#1e7e34;
+    }
     * { box-sizing:border-box; }
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; background:var(--bg); color:var(--txt); padding:20px 16px 48px; }
     .wrap { max-width:620px; margin:0 auto; }
@@ -16,215 +22,352 @@
     .hr { width:60%; height:1px; background:#e5e5ea; margin:18px 0; }
     .a { font-size:18px; color:var(--blue); line-height:1.35; min-height:26px; }
     .note { margin-top:12px; padding:10px 14px; border-radius:12px; background:#f2f5f9; color:#3a3a3c; font-size:14px; line-height:1.45; max-width:100%; font-style:italic; }
+    .audio-box { margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+    .audio-sentence { font-size:14px; color:#1d1d1f; background:#eef4ff; border-radius:10px; padding:8px 12px; max-width:100%; }
+    .audio-controls { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
+    .speak-btn { background:#e8f1fc; color:var(--blue); padding:9px 14px; border-radius:10px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+    .speak-btn:disabled { opacity:.55; cursor:default; }
+    .voice-select { border:1px solid var(--border); background:#fff; color:var(--txt); border-radius:10px; padding:8px 10px; font-size:13px; max-width:240px; }
+    .voice-hint { font-size:12px; color:var(--muted); }
+    .ask-gemini { margin-top:16px; width:100%; border-top:1px solid #ececf0; padding-top:14px; text-align:left; }
+    .ask-row { display:flex; gap:8px; }
+    .ask-input { flex:1; border:1px solid var(--border); border-radius:11px; padding:10px 12px; font-size:14px; font-family:inherit; background:#fafafa; color:var(--txt); }
+    .ask-btn { background:#1d1d1f; color:#fff; border-radius:11px; padding:10px 14px; font-size:14px; font-weight:600; white-space:nowrap; }
+    .ask-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .chip { background:#f2f2f7; color:#3a3a3c; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:500; }
+    .ask-status { margin-top:6px; font-size:12px; color:var(--muted); min-height:16px; }
     .btns { display:flex; gap:12px; margin-top:18px; }
-    .btns-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:18px; }
-    button { border:0; border-radius:14px; padding:14px 8px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
+    @media (max-width: 460px) { .btns-4 { grid-template-columns:repeat(4, 1fr); gap:5px; } .btns-4 button { padding:12px 4px; font-size:12px; } }
+      .ask-row { flex-direction:column; }
+    }
+    button { border:0; border-radius:14px; padding:14px 10px; font-size:15px; font-weight:600; cursor:pointer; }
     .show { width:100%; background:var(--blue); color:#fff; }
     .again { background:var(--again-bg); color:var(--again-txt); }
     .hard { background:var(--hard-bg); color:var(--hard-txt); }
     .good { background:var(--good-bg); color:var(--good-txt); }
     .easy { background:var(--easy-bg); color:var(--easy-txt); }
-    .below-grade { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
-    .mode-review { background:#1e7e34; color:#fff; border-radius:12px; padding:11px 14px; font-size:14px; width:fit-content; }
-    .gemini-form { display:flex; gap:8px; width:100%; }
-    .gemini-form input { flex:1; min-width:0; border:1px solid #d2d2d7; border-radius:12px; padding:11px 12px; font-size:14px; background:#fff; color:var(--txt); }
-    .gemini-form button { background:#1d1d1f; color:#fff; border-radius:12px; padding:11px 14px; font-size:14px; }
-    .tools { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
-    .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; }
+    .done-actions { margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+    .done-actions button.primary-next { background:var(--blue); color:#fff; padding:13px 18px; font-size:15px; }
+    .done-actions button.secondary-next { background:#dcebff; color:var(--blue); padding:13px 18px; font-size:15px; }
+    .tools { display:flex; gap:8px; margin-top:20px; flex-wrap:wrap; }
+    .tools label, .tools button { font-size:13px; padding:10px 12px; border-radius:10px; background:#e5e5ea; color:var(--txt); font-weight:500; }
+    .tools .primary-tool { background:#dcebff; color:var(--blue); font-weight:600; }
+    .tools button:disabled { opacity:.45; cursor:default; }
+    input[type=file] { display:none; }
+    .panel { margin-top:14px; background:var(--card); border-radius:16px; padding:16px; box-shadow:0 4px 18px rgba(0,0,0,.05); }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .panel h2 { margin:0; font-size:15px; }
+    .mini-btn { background:#eef4ff; color:var(--blue); border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    .field label { font-size:12px; color:var(--muted); font-weight:600; }
+    .field input { border:1px solid var(--border); border-radius:10px; padding:11px 12px; font-size:15px; font-family:inherit; }
+    .panel-actions { display:flex; gap:8px; margin-top:12px; }
+    .panel-actions button { padding:11px 14px; font-size:14px; border-radius:10px; }
+    .save-btn { background:var(--blue); color:#fff; }
+    .cancel-btn { background:#e5e5ea; color:var(--txt); }
+    .feedback { margin-top:8px; font-size:13px; color:var(--easy-txt); min-height:18px; }
+    .feedback.err { color:var(--again-txt); }
     .sync-banner { margin-top:10px; font-size:12px; color:var(--muted); }
     .is-hidden { display:none !important; }
-    @media (max-width:460px) {
-      .btns-4 { gap:5px; }
-      .btns-4 button { padding:12px 3px; font-size:12px; border-radius:11px; }
-    }
-  </style>
+  @media (max-width:460px){.btns-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}.btns-4 button{padding:12px 3px;font-size:12px;border-radius:11px;white-space:nowrap;}}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span id="meta">Chargement…</span><span id="stats"></span></div>
-  <div class="card">
-    <div class="dir" id="dir"></div>
-    <div class="q" id="q"></div>
-    <div class="hr is-hidden" id="hr"></div>
-    <div class="a" id="a"></div>
-    <div class="note is-hidden" id="note"></div>
+  <div class="top">
+    <span id="meta">Chargement…</span>
+    <span id="stats"></span>
   </div>
-  <div class="btns" id="step1"><button class="show" type="button" onclick="reveal()">Voir la réponse</button></div>
+  <div class="card">
+    
+    
+    
+    
+    
+    <div class="audio-box is-hidden" id="audioBox">
+      
+      <div class="audio-controls">
+        <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
+        <select class="voice-select" id="voiceSelect" aria-label="Voix anglaise" onchange="saveVoicePreference()"></select>
+      </div>
+      
+    </div>
+    
+      </div>
+      <div class="ask-chips">
+        
+        
+        
+      </div>
+      
+    </div>
+  </div>
+  <div class="btns" id="step1">
+    <button class="show" type="button" onclick="reveal()">Voir la réponse</button>
+  </div>
   <div class="btns-4 is-hidden" id="step2">
     <button class="again" type="button" onclick="grade('again')">Revoir</button>
     <button class="hard" type="button" onclick="grade('hard')">Difficile</button>
     <button class="good" type="button" onclick="grade('good')">Bien</button>
     <button class="easy" type="button" onclick="grade('easy')">Parfait</button>
   </div>
-  <div class="below-grade">
-    <button class="mode-review" id="reviewOnlyBtn" type="button" onclick="startReviewOnlySession(8)">Revoir seulement</button>
-    <form class="gemini-form" id="geminiSearchForm" action="https://gemini.google.com/app" method="get" target="_blank">
-      <input id="geminiQuery" name="q" type="search" placeholder="Chercher sur Gemini (nuance, exemple)…" />
-      <button type="submit">Gemini</button>
-    </form>
+<div id="belowGradeBar" style="display:flex;flex-direction:column;gap:10px;margin-top:14px;"><button class="mode-review" id="reviewOnlyBtn" type="button" onclick="startReviewOnlySession(8)">Revoir seulement</button>
+<form id="geminiSearchForm" action="https://gemini.google.com/app" method="get" target="_blank" style="display:flex;gap:8px;width:100%;"><input id="geminiQuery" name="q" type="search" placeholder="Chercher sur Gemini (nuance, exemple)…" style="flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:#1d1d1f;" /><button type="submit" style="border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;background:#1d1d1f;color:#fff;cursor:pointer;">Gemini</button></form></div>
+  <div class="done-actions is-hidden" id="doneActions">
+    <button class="primary-next" type="button" onclick="startNextSession(8)">Refaire 8 cartes</button>
+    <button class="secondary-next" type="button" onclick="startBonusSession(5)">Bonus : 5 cartes</button>
   </div>
   <div class="tools">
-    <button type="button" onclick="startNextSession(8)">Session normale (8)</button>
+    <button class="primary-tool" type="button" onclick="toggleAddPanel()">+ Ajouter une carte</button>
+    <button class="primary-tool" id="editBtn" type="button" onclick="toggleEditPanel()">Modifier la carte</button>
+    <label>Importer TSV<input type="file" accept=".tsv,.txt,.csv" onchange="importTSV(event)"></label>
+    <label class="primary-tool">Importer JSON<input type="file" accept=".json,application/json" onchange="importJSON(event)"></label>
     <button type="button" onclick="exportJSON()">Exporter progression</button>
+    <button type="button" onclick="regenerateAllExamples()">Régénérer exemples</button>
     <button type="button" onclick="resetAll()">Réinitialiser</button>
   </div>
-  <div class="sync-banner" id="syncStatus"></div>
+  
+
+  <div class="panel is-hidden" id="editPanel">
+    <div class="panel-head">
+      <h2>Modifier la carte active</h2>
+      <button class="mini-btn" type="button" onclick="regenerateEditExample()">Régénérer phrase EN</button>
+    </div>
+    <div class="field">
+      <label for="editEn">Anglais</label>
+      <input id="editEn" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editFr">Français</label>
+      <input id="editFr" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editNote">Commentaire / exemple / racine</label>
+      <input id="editNote" type="text" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="editExample">Phrase d'exemple audio (EN)</label>
+      <input id="editExample" type="text" autocomplete="off" />
+    </div>
+    <div class="panel-actions">
+      <button class="cancel-btn" type="button" onclick="toggleEditPanel(false)">Fermer</button>
+      <button class="save-btn" type="button" onclick="saveEditCard()">Enregistrer</button>
+    </div>
+    
+  </div>
+  <div id="belowGradeBar" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    
+  </div>
+
+  <div class="panel is-hidden" id="addPanel">
+    <h2>Nouvelle carte (EN → FR puis FR → EN)</h2>
+    <div class="field">
+      <label for="newEn">Anglais</label>
+      <input id="newEn" type="text" placeholder="Ex. : cut corners" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="newFr">Français</label>
+      <input id="newFr" type="text" placeholder="Ex. : rogner sur la qualité / bâcler" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="newNote">Commentaire / exemple / racine (auto si vide)</label>
+      <input id="newNote" type="text" placeholder="Laisse vide pour générer un repère auto, ou écris le tien" autocomplete="off" />
+    </div>
+    <div class="panel-actions">
+      <button class="cancel-btn" type="button" onclick="toggleAddPanel(false)">Fermer</button>
+      <button class="save-btn" type="button" onclick="addCard()">Ajouter à la deck</button>
+    </div>
+    
+  </div>
 </div>
 <script>
 (function () {
   var SCHEDULES = { hard:[1,2,5,10,20,35,60], good:[1,3,7,14,30,60,60], easy:[3,7,14,30,60,60,60] };
-  var MAX_BOX = 6, SESSION_SIZE = 8, MAX_SAME_DAY_REPEATS = 2, DAILY_NEW_CAP = 25, NEW_BATCH_SIZE = 8;
-  var STORAGE_KEY = "srs_en_fr_v4", PAIRS_KEY = "srs_en_fr_pairs_v4", DAILY_KEY = "srs_en_fr_daily_v4";
-  var pairs = [];
-  var progress = {}, dailyStore = { date: todayStr(0), counts: {}, newIntroduced: {} };
-  var queue = [], current = null, revealed = false, sessionMode = "normal", sessionTotal = 0, sessionCompleted = 0, sessionNumber = 1;
+  var MAX_BOX = 6, SESSION_SIZE = 8, MAX_SAME_DAY_REPEATS = 3, RECENT_WINDOW = 25;
+  var NEW_BATCH_SIZE = 5, DAILY_NEW_CAP = 10, BONUS_NEW_CAP = 5;
+  var STORAGE_KEY = "srs_en_fr_v4", PAIRS_KEY = "srs_en_fr_pairs_v4", DAILY_KEY = "srs_en_fr_daily_v4", RECENT_KEY = "srs_en_fr_recent_v4", VOICE_KEY = "srs_en_fr_voice_v1";
 
-  function setHidden(el, h) { if (el) el.classList.toggle("is-hidden", Boolean(h)); }
-  function safeParse(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
-  function todayStr(off) { var d = new Date(); d.setDate(d.getDate()+(off||0)); return d.toISOString().slice(0,10); }
-  function keyOf(en, fr) { return String(en).trim().toLowerCase() + "::" + String(fr).trim().toLowerCase(); }
-  function shuffle(a) { var x = a.slice(); for (var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
-  function saveAll() { try { localStorage.setItem(PAIRS_KEY,JSON.stringify(pairs)); localStorage.setItem(STORAGE_KEY,JSON.stringify(progress)); localStorage.setItem(DAILY_KEY,JSON.stringify(dailyStore)); } catch (e) {} }
-  function dayCount(k) { return (dailyStore.counts && dailyStore.counts[k]) || 0; }
-  function newTodayCount() { return (dailyStore.newIntroduced && Object.keys(dailyStore.newIntroduced).length) || 0; }
+  var DEFAULT_CARDS = [
+    ["Are you all settled in?", "Est-ce que tu es bien installé ?", "Ex. : « Are you all settled in at the hotel? » • Sens : avoir fini de s'installer.", "Are you all settled in at the studio yet?"],
+    ["It always ends up sticking / sinking in!", "Ça finit toujours par rentrer !", "Métaphore d'absorption : « sink in » = pénétrer lentement.", "After a few weeks in the mix, it always ends up sinking in."],
+    ["It so happened that", "Il se trouve que", "Tour idiomatique (so + verbe) ; plus courant à l'écrit.", "It so happened that the director was already in the room."],
+    ["It sits better with me", "Ça me convient mieux / ça passe mieux", "Image : « sit » = reposer ; l'idée passe mieux.", "That cut sits better with me than the first version."],
+    ["Endorse", "Approuver / soutenir", "Racine latine dorsum (dos) : avaliser / cautionner.", "I can easily endorse that sound design choice."],
+    ["Don't pull my leg!", "Ne te paye pas ma tête !", "Expression familière : charrier quelqu'un.", "Wait, you finished the conform early? Don't pull my leg!"]
+  ];
 
-  function normalizePairs(raw) {
-    var list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.pairs) ? raw.pairs : []);
-    var out = [], seen = {};
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i], en = "", fr = "", note = "";
-      if (Array.isArray(item)) { en = item[0] || ""; fr = item[1] || ""; note = item[2] || ""; }
-      else if (item && typeof item === "object") { en = item.en || ""; fr = item.fr || ""; note = item.note || ""; }
-      en = String(en).trim(); fr = String(fr).trim();
-      if (!en || !fr) continue;
-      var k = keyOf(en, fr);
-      if (seen[k]) continue;
-      seen[k] = true;
-      out.push([en, fr, String(note || "").trim()]);
-    }
-    return out;
+  var DEFAULT_NOTES = {}, DEFAULT_SENTENCES = {};
+  for (var i = 0; i < DEFAULT_CARDS.length; i++) {
+    DEFAULT_NOTES[DEFAULT_CARDS[i][0].toLowerCase()] = DEFAULT_CARDS[i][2];
+    DEFAULT_SENTENCES[DEFAULT_CARDS[i][0].toLowerCase()] = DEFAULT_CARDS[i][3];
   }
 
-  function buildSessionQueue(size, mode) {
-    sessionMode = mode || "normal";
-    var today = todayStr(0), again = [], due = [], fresh = [];
-    for (var i = 0; i < pairs.length; i++) {
-      var p = pairs[i], k = keyOf(p[0], p[1]), st = progress[k] || { box:0, next:today, seen:0, lastGrade:"" };
-      var obj = { key:k, en:p[0], fr:p[1], note:p[2]||"", box:st.box||0, seen:st.seen||0, isNew:!st.seen };
-      if (!st.seen) fresh.push(obj);
-      else if (st.lastGrade === "again" && dayCount(k) < MAX_SAME_DAY_REPEATS) again.push(obj);
-      else if ((st.next || today) <= today) due.push(obj);
-    }
-    var picked = again.concat(due);
-    if (sessionMode !== "review_only") {
-      var remCap = Math.max(0, DAILY_NEW_CAP - newTodayCount());
-      var takeNew = fresh.slice(0, Math.min(NEW_BATCH_SIZE, remCap));
-      for (var j = 0; j < takeNew.length; j++) {
-        dailyStore.newIntroduced[takeNew[j].key] = true;
-        picked.push(takeNew[j]);
-      }
-    }
-    queue = shuffle(picked.slice(0, size || SESSION_SIZE));
-    sessionTotal = queue.length;
-    sessionCompleted = 0;
-    nextCard();
+  var SPECIAL_EXAMPLES = {
+    "endorse": "I fully endorse that decision.",
+    "overlook": "Don't overlook that small detail.",
+    "seamlessly": "The two scenes blend seamlessly.",
+    "callous": "That was a callous remark.",
+    "reoffend (a repeat offender)": "He is likely to reoffend.",
+    "deterrent": "Strict fines act as a deterrent.",
+    "gullible": "Don't be too gullible.",
+    "astute": "She made an astute observation.",
+    "albeit": "It was a short trip, albeit tiring.",
+    "reportedly": "He is reportedly leaving next month.",
+    "rummage": "I had to rummage through my bag.",
+    "either way": "Either way, we'll know tomorrow.",
+    "as of": "As of Monday, the studio is closed.",
+    "conceal": "He tried to conceal the truth.",
+    "aghast / appalled": "We were appalled by the news.",
+    "distressed": "She sounded really distressed.",
+    "gibberish": "That file is total gibberish.",
+    "hold out against": "They can't hold out against the pressure.",
+    "tell off": "The boss told him off yesterday.",
+    "put off": "Let's not put off the meeting.",
+    "to hold back from doing": "I held back from saying anything.",
+    "soothe": "Warm tea can soothe your throat.",
+    "insightful": "That was a very insightful comment.",
+    "open up / blossom": "She really opened up this year.",
+    "thrive": "Small teams often thrive here.",
+    "to topple the government": "The protests failed to topple the government.",
+    "compelled": "I felt compelled to answer.",
+    "compelling": "That is a compelling argument.",
+    "deceive oneself": "Don't deceive yourself about the cost.",
+    "discard": "You can discard the rough takes.",
+    "deny": "He continues to deny the claim.",
+    "rely on": "You can rely on me for that.",
+    "to prevent": "Good prep helps prevent mistakes.",
+    "to be taken for granted": "Good work shouldn't be taken for granted.",
+    "to pop into town": "I'm going to pop into town for a minute.",
+    "to be down for": "Are you down for a coffee later?",
+    "to get down to": "Let's get down to work.",
+    "seldom": "We seldom see him around here.",
+    "heist": "The movie is about a museum heist.",
+    "bruise": "That fall left a bad bruise.",
+    "shield": "Shield your eyes from the glare.",
+    "spare": "Spare me the details.",
+    "ditched": "They ditched the old plan.",
+    "a forsaken place": "It felt like a forsaken place.",
+    "a plundering": "The archive survived the plundering.",
+    "sleeve": "Keep an ace up your sleeve.",
+    "splatter": "There is paint splatter on the floor.",
+    "get out / off": "Get off the bus at the next stop.",
+    "butt out": "Butt out, this is none of your business.",
+    "for sure": "I'll be there for sure.",
+    "reckless": "Driving that fast is reckless.",
+    "it's bold, it's daring": "It's a bold move.",
+    "a skosh": "Add just a skosh more salt.",
+    "to live off handouts": "Nobody wants to live off handouts.",
+    "array": "There's a huge array of options.",
+    "aimed at": "This course is aimed at beginners.",
+    "convicted": "He was convicted of fraud.",
+    "this is geared to fail": "That plan is geared to fail.",
+    "merely": "It was merely a misunderstanding.",
+    "likely to": "It's likely to rain tonight.",
+    "seemingly": "A seemingly simple fix.",
+    "basically / essentially / mainly": "Basically, we need more time.",
+    "endeavour": "It was a tough endeavour.",
+    "convey a message": "Music can convey a message without words.",
+    "overwhelming odds": "They won against overwhelming odds.",
+    "begrudgingly": "He agreed, albeit begrudgingly.",
+    "don't mess with…": "Don't mess with the settings.",
+    "to lay it on thick": "He's laying it on thick today.",
+    "to bend over backwards": "She bent over backwards to help us.",
+    "cocky": "He gets a bit cocky after a win.",
+    "outstanding": "Her work on that scene is outstanding.",
+    "country bumpkin": "Don't play the country bumpkin.",
+    "to make ends meet": "Freelancers sometimes struggle to make ends meet.",
+    "twice as much… as": "This costs twice as much as the old one.",
+    "and then, all of a sudden": "And then, all of a sudden, the power went out.",
+    "to rely on you": "I'm counting on you.",
+    "to get yelled at by someone": "Nobody likes getting yelled at.",
+    "to assess / to evaluate": "We need to assess the damage.",
+    "unbearable / unsustainable": "The noise became unbearable.",
+    "to devote myself to…": "I want to devote myself to this project.",
+    "at some point": "We'll fix that at some point.",
+    "a damn sight better": "That mix sounds a damn sight better.",
+    "carry out": "We'll carry out the test tomorrow.",
+    "made up of": "The team is made up of four editors.",
+    "take over from": "Who's taking over from you?",
+    "we agreed upon": "That's not the price we agreed upon.",
+    "pull over": "Pull over when it's safe.",
+    "fold up": "Fold up the chair and put it away.",
+    "hanging out with": "I'm hanging out with friends tonight.",
+    "to be grounded": "He's grounded for a week.",
+    "that has run aground": "The project ran aground last month.",
+    "look up to": "I really look up to her.",
+    "look down on / be contemptuous / scornful": "Don't look down on people.",
+    "sulk": "Stop sulking and tell me what's wrong.",
+    "take (sit) an exam": "I have to sit an exam on Tuesday.",
+    "to piss off": "That really pissed me off.",
+    "vomit / throw up": "I feel like throwing up.",
+    "puzzling": "His reaction was puzzling.",
+    "scornful": "She gave him a scornful look.",
+    "sickened": "I was sickened by the clip.",
+    "beneath": "That's beneath you.",
+    "undergo": "The file will undergo a quick check.",
+    "guesswork": "Right now it's just guesswork.",
+    "indict": "They plan to indict him next week.",
+    "attempt to play down": "They tried to play down the delay.",
+    "still": "Still, it's worth trying.",
+    "yet, however": "It's late; however, we can finish.",
+    "allegedly": "He allegedly missed the deadline.",
+    "genuine": "That feels like a genuine apology.",
+    "retaliatory measures": "They announced retaliatory measures.",
+    "occurs": "That bug only occurs on Safari.",
+    "wishful thinking": "Thinking it'll fix itself is wishful thinking.",
+    "having said that": "Having said that, I like the idea.",
+    "jeopardize": "Don't jeopardize the delivery.",
+    "play devil's advocate": "Let me play devil's advocate for a second.",
+    "stop beating around the bush": "Stop beating around the bush and say it.",
+    "to get the hang of": "You'll get the hang of it fast.",
+    "it goes without saying": "It goes without saying that backups matter."
+  };
+
+  function setHidden(el, hidden) { if (el) el.classList.toggle("is-hidden", Boolean(hidden)); }
+  function safeJSONParse(key, fallback) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; } }
+  function todayStr(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
   }
-
-  window.startNextSession = function (s) { sessionNumber++; buildSessionQueue(s || SESSION_SIZE, "normal"); };
-  window.startReviewOnlySession = function (s) { sessionNumber++; buildSessionQueue(s || SESSION_SIZE, "review_only"); };
-
-  function nextCard() {
-    revealed = false;
-    setHidden(document.getElementById("step2"), true);
-    setHidden(document.getElementById("step1"), false);
-    setHidden(document.getElementById("hr"), true);
-    setHidden(document.getElementById("note"), true);
-    document.getElementById("a").textContent = "";
-    var today = todayStr(0);
-    var pending = pairs.filter(function(p){ var k=keyOf(p[0],p[1]), s=progress[k]; return s && s.seen && ((s.next||today)<=today || (s.lastGrade==="again" && dayCount(k)<MAX_SAME_DAY_REPEATS)); }).length;
-    document.getElementById("stats").textContent = "Session #" + sessionNumber + " • À réviser " + pending + " • Nouvelles " + newTodayCount() + "/" + DAILY_NEW_CAP;
-    if (!queue.length) {
-      current = null;
-      document.getElementById("dir").textContent = sessionMode === "review_only" ? "Revoir seulement terminé" : "Session terminée";
-      document.getElementById("q").textContent = "Aucune carte supplémentaire dans ce mode.";
-      document.getElementById("meta").textContent = "0/0";
-      setHidden(document.getElementById("step1"), true);
-      var qi = document.getElementById("geminiQuery"); if (qi) qi.value = "";
-      return;
-    }
-    current = queue.shift();
-    document.getElementById("dir").textContent = "FR→EN" + (current.isNew ? " • nouvelle" : (sessionMode === "review_only" ? " • révisions seules" : ""));
-    document.getElementById("q").textContent = current.fr;
-    document.getElementById("meta").textContent = "Carte " + (sessionCompleted + 1) + "/" + sessionTotal + " • Boîte " + current.box + "/" + MAX_BOX;
-    var qInput = document.getElementById("geminiQuery");
-    if (qInput) qInput.value = "Explique en français la nuance et donne 2 exemples naturels en anglais pour : " + current.fr + " / " + current.en;
+  function cardKey(en, fr) {
+    return String(en || "").trim().toLowerCase().replace(/\s+/g, " ") + "::" + String(fr || "").trim().toLowerCase().replace(/\s+/g, " ");
   }
-
-  window.reveal = function () {
-    if (!current || revealed) return; revealed = true;
-    setHidden(document.getElementById("hr"), false);
-    document.getElementById("a").textContent = current.en;
-    var n = document.getElementById("note"); n.textContent = current.note; setHidden(n, !current.note);
-    setHidden(document.getElementById("step1"), true);
-    setHidden(document.getElementById("step2"), false);
-  };
-
-  window.grade = function (r) {
-    if (!current) return;
-    var prev = progress[current.key] || { box:0, seen:0 };
-    var seen = (prev.seen || 0) + 1;
-    dailyStore.counts[current.key] = dayCount(current.key) + 1;
-    if (r === "again") {
-      progress[current.key] = { box:0, next:todayStr(0), seen:seen, lastGrade:"again", dir:"FR→EN" };
-      if (dayCount(current.key) <= MAX_SAME_DAY_REPEATS) {
-        queue.splice(Math.min(3, queue.length), 0, Object.assign({}, current, { box:0, isNew:false }));
-      } else sessionCompleted++;
-    } else if (r === "hard") {
-      progress[current.key] = { box:current.box, next:todayStr(SCHEDULES.hard[current.box]), seen:seen, lastGrade:"hard", dir:"FR→EN" };
-      sessionCompleted++;
-    } else {
-      var nb = Math.min(current.box + (r === "easy" ? 2 : 1), MAX_BOX);
-      progress[current.key] = { box:nb, next:todayStr(SCHEDULES[r][nb]), seen:seen, lastGrade:r, dir:"FR→EN" };
-      sessionCompleted++;
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
     }
-    saveAll();
-    nextCard();
-  };
-
-  window.exportJSON = function () {
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ pairs:pairs, progress:progress, daily:dailyStore }, null, 2)], { type:"application/json" }));
-    a.download = "progression_anglais_srs.json"; a.click();
-  };
-  window.resetAll = function () {
-    if (!confirm("Effacer toute la progression ?")) return;
-    progress = {}; dailyStore = { date:todayStr(0), counts:{}, newIntroduced:{} }; saveAll();
-    buildSessionQueue(SESSION_SIZE, "normal");
-  };
-
-  progress = safeParse(STORAGE_KEY, {});
-  var dSaved = safeParse(DAILY_KEY, null);
-  if (dSaved && dSaved.date === todayStr(0)) dailyStore = dSaved;
-  pairs = normalizePairs(safeParse(PAIRS_KEY, []));
-
-  fetch("./cards.json", { cache:"no-store" })
-    .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(data){
-      var merged = normalizePairs(data).concat(pairs);
-      var seen = {}, dedup = [];
-      for (var i = 0; i < merged.length; i++) {
-        var k = keyOf(merged[i][0], merged[i][1]);
-        if (!seen[k]) { seen[k] = true; dedup.push(merged[i]); }
-      }
-      if (dedup.length) pairs = dedup;
-      saveAll();
-      document.getElementById("syncStatus").textContent = "Deck synchronisé (" + pairs.length + " cartes • FR→EN).";
-      buildSessionQueue(SESSION_SIZE, "normal");
-    })
-    .catch(function(){
-      document.getElementById("syncStatus").textContent = "Mode hors-ligne (" + pairs.length + " cartes).";
-      buildSessionQueue(SESSION_SIZE, "normal");
-    });
+    return a;
+  }
+  function buildExampleSentence(en) {
+    var clean = String(en || "").trim();
+    if (!clean) return "";
+    var lower = clean.toLowerCase().replace(/[.!?]+$/, "").trim();
+    if (DEFAULT_SENTENCES[lower]) return DEFAULT_SENTENCES[lower];
+    if (SPECIAL_EXAMPLES[lower]) return SPECIAL_EXAMPLES[lower];
+    var words = clean.split(/\s+/);
+    if (/[?.!]$/.test(clean) || (words.length >= 5 && /^(i|you|he|she|it|we|they|there|here|don't|do not|let's|how|what|why|when|where|who|stop|try)\b/i.test(clean))) {
+      return /[.!?]$/.test(clean) ? clean : clean + ".";
+    }
+    var core = clean.replace(/^to\s+/i, "").replace(/…/g, "it").trim();
+    var coreLower = core.toLowerCase();
+    if (/^(a|an|the)\s+/i.test(core)) return "We noticed " + coreLower + " during the session.";
+    if (/\b(ing|ed)\b/i.test(words[0]) && words.length
+    words.length >= 2) {
+      return /[.!?]$/.test(clean) ? clean : clean + ".";
+    }
+    return /[.!?]$/.test(clean) ? clean : clean + ".";
+  }
+  if (typeof window.initApp === "function") {
+    window.initApp();
+  }
 })();
 </script>
 </body>
