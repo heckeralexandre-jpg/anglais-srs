@@ -385,5 +385,26 @@
   document.dispatchEvent(new Event("DOMContentLoaded")); if (typeof renderCard === "function") { renderCard(); } else { var ld = document.getElementById("loading"); if (ld) ld.textContent = "Prêt — clique sur Voir la réponse ou + Ajouter une carte."; }
 })();
 </script>
-</body>
+<script>
+window.addEventListener("error", function(e) {
+  var el = document.getElementById("loading") || document.body;
+  if (el) el.textContent = "JS Error: " + e.message + " (L" + e.lineno + ")";
+});
+window.addEventListener("unhandledrejection", function(e) {
+  var el = document.getElementById("loading") || document.body;
+  if (el) el.textContent = "Promise Error: " + (e.reason && e.reason.message || e.reason);
+});
+</script>
+<script>
+window.addEventListener("error", function(e) {
+  var el = document.getElementById("loading") || document.body;
+  if (el) el.textContent = "JS Error: " + e.message + " (L" + e.lineno + ")";
+});
+window.addEventListener("unhandledrejection", function(e) {
+  var el = document.getElementById("loading") || document.body;
+  if (el) el.textContent = "Promise Error: " + (e.reason && e.reason.message || e.reason);
+});
+</script>
+
 </html>
+</body>
