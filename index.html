@@ -359,15 +359,12 @@
     var core = clean.replace(/^to\s+/i, "").replace(/…/g, "it").trim();
     var coreLower = core.toLowerCase();
     if (/^(a|an|the)\s+/i.test(core)) return "We noticed " + coreLower + " during the session.";
-    if (/\b(ing|ed)\b/i.test(words[0]) && words.length
-    words.length >= 2) {
+    if (/(ing|ed)/i.test(words[0]) && words.length >= 2) {
       return /[.!?]$/.test(clean) ? clean : clean + ".";
     }
     return /[.!?]$/.test(clean) ? clean : clean + ".";
   }
-  if (typeof window.initApp === "function") {
-    window.initApp();
-  }
+  if (typeof loadCards === "function") { loadCards(); } else if (typeof startApp === "function") { startApp(); }
 })();
 </script>
 </body>
