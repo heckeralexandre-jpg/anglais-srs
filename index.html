@@ -94,13 +94,42 @@
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
-body:not(.answer-revealed) .btns-4,
-#step2.is-hidden .btns-4 {
-  display: none !important;
-}
+
 @media (max-width: 640px) {
   .btns-4 { gap: 5px !important; }
   .btns-4 button { padding: 10px 2px !important; font-size: 11px !important; }
+}
+
+
+/* Cacher .btns-4 uniquement quand #step2 est caché, et les réafficher dès que la réponse est là */
+#step2.is-hidden .btns-4,
+#step2[hidden] .btns-4 {
+  display: none !important;
+}
+#step2:not(.is-hidden):not([hidden]) .btns-4,
+body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+
+
+/* #step2 porte directement la classe .btns-4 */
+#step2.btns-4.is-hidden,
+#step2.btns-4[hidden] {
+  display: none !important;
+}
+#step2.btns-4:not(.is-hidden):not([hidden]) {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+@media (max-width: 640px) {
+  #step2.btns-4:not(.is-hidden):not([hidden]) {
+    gap: 5px !important;
+  }
 }
 
 </style>
@@ -948,6 +977,30 @@ body:not(.answer-revealed) .btns-4,
       }
     } catch (e) {}
   };
+})();
+</script>
+
+
+<script>
+(function() {
+  function showGradesWhenStep2Open() {
+    var step2 = document.getElementById("step2");
+    if (!step2) return;
+    var cs = getComputedStyle(step2);
+    var visible = !step2.classList.contains("is-hidden") && !step2.hasAttribute("hidden") && cs.display !== "none";
+    document.body.classList.toggle("answer-revealed", visible);
+    step2.querySelectorAll(".btns-4").forEach(function(el) {
+      if (visible) {
+        el.removeAttribute("hidden");
+        el.style.removeProperty("display");
+      }
+    });
+  }
+  document.addEventListener("click", function() {
+    setTimeout(showGradesWhenStep2Open, 20);
+    setTimeout(showGradesWhenStep2Open, 120);
+  }, true);
+  document.addEventListener("DOMContentLoaded", showGradesWhenStep2Open);
 })();
 </script>
 
