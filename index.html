@@ -72,64 +72,14 @@
     .sync-banner { margin-top:10px; font-size:12px; color:var(--muted); }
     .is-hidden { display:none !important; }
   
-#geminiBox, [id="geminiBox"] { display: none !important; }
-#belowGradeBar {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  margin-top: 14px !important;
-  width: 100% !important;
-}
-.btns-4 {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  width: 100% !important;
-}
-.btns-4 button {
-  min-width: 0 !important;
-  padding: 10px 4px !important;
-  font-size: 12px !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-@media (max-width: 640px) {
-  .btns-4 { gap: 5px !important; }
-  .btns-4 button { padding: 10px 2px !important; font-size: 11px !important; }
-}
-
-
-/* Cacher .btns-4 uniquement quand #step2 est caché, et les réafficher dès que la réponse est là */
-#step2.is-hidden .btns-4,
-#step2[hidden] .btns-4 {
-  display: none !important;
-}
-#step2:not(.is-hidden):not([hidden]) .btns-4,
-body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  width: 100% !important;
-}
-
-
-/* #step2 porte directement la classe .btns-4 */
-#step2.btns-4.is-hidden,
-#step2.btns-4[hidden] {
-  display: none !important;
-}
+/* PATCH_IOS_STEP2 */
+#belowGradeBar { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; width: 100%; }
+#step2.is-hidden, #step2[hidden] { display: none !important; }
 #step2.btns-4:not(.is-hidden):not([hidden]) {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   gap: 6px !important;
   width: 100% !important;
-}
-@media (max-width: 640px) {
-  #step2.btns-4:not(.is-hidden):not([hidden]) {
-    gap: 5px !important;
-  }
 }
 
 </style>
@@ -176,10 +126,6 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
     <button class="good" type="button" onclick="grade('good')">Bien</button>
     <button class="easy" type="button" onclick="grade('easy')">Parfait</button>
   </div>
-<div id="belowGradeBar">
-<button class="mode-review" id="reviewOnlyBtn" type="button" onclick="startReviewOnlySession(8)">Revoir seulement</button>
-<form id="geminiSearchForm" action="https://gemini.google.com/app" method="get" target="_blank" style="display:flex;gap:8px;width:100%;"><input id="geminiQuery" name="q" type="search" placeholder="Chercher sur Gemini (nuance, exemple)..." style="flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:#1d1d1f;" /><button type="submit" style="border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;background:#1d1d1f;color:#fff;cursor:pointer;">Gemini</button></form>
-</div>
   <div class="done-actions is-hidden" id="doneActions">
     <button class="primary-next" type="button" onclick="startNextSession(8)">Refaire 8 cartes</button>
     <button class="secondary-next" type="button" onclick="startBonusSession(5)">Bonus : 5 cartes</button>
@@ -484,11 +430,11 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
 
   function getCardState(key) {
     var today = todayStr(0), raw = progress[key];
-    if (!raw || typeof raw !== "object") return { box:0, next:today, dir:"FR→EN", seen:0, lastGrade:"", updatedAt:0 };
+    if (!raw || typeof raw !== "object") return { box:0, next:today, dir:"EN→FR", seen:0, lastGrade:"", updatedAt:0 };
     return {
       box: typeof raw.box === "number" && isFinite(raw.box) ? raw.box : 0,
       next: raw.next || today,
-      dir: raw.dir === "FR→EN" ? "FR→EN" : "FR→EN",
+      dir: raw.dir === "FR→EN" ? "FR→EN" : "EN→FR",
       seen: typeof raw.seen === "number" ? raw.seen : 1,
       lastGrade: raw.lastGrade || "",
       updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0
@@ -585,10 +531,10 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
   function syncEditButton() { var b = document.getElementById("editBtn"); if (b) b.disabled = !current; }
 
   function makeCardObj(p, st, repCount, isNewCard) {
-    var k = cardKey(p[0], p[1]), enToFr = st.dir === "FR→EN";
+    var k = cardKey(p[0], p[1]), enToFr = false;
     return {
-      key: k, en: p[0], fr: p[1], dir: st.dir,
-      q: enToFr ? p[0] : p[1], a: enToFr ? p[1] : p[0],
+      key: k, en: p[0], fr: p[1], dir: "FR→EN",
+      q: p[1], a: p[0],
       note: p[2], example: p[3], box: st.box, next: st.next, seen: st.seen, lastGrade: st.lastGrade,
       repCount: repCount || 0, isNewCard: Boolean(isNewCard)
     };
@@ -738,17 +684,17 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
     var dayCount = getDailyCount(current.key);
 
     if (r === "again") {
-      progress[current.key] = { box:0, next:todayStr(0), dir:"FR→EN", seen:seen, lastGrade:"again", updatedAt:now };
+      progress[current.key] = { box:0, next:todayStr(0), dir:"EN→FR", seen:seen, lastGrade:"again", updatedAt:now };
       if (dayCount <= MAX_SAME_DAY_REPEATS) {
-        var reCard = Object.assign({}, current, { box:0, dir:"FR→EN", q:current.en, a:current.fr, seen:seen, lastGrade:"again", isNewCard:false, repCount:(current.repCount || 0) + 1 });
+        var reCard = Object.assign({}, current, { box:0, dir:"EN→FR", q:current.en, a:current.fr, seen:seen, lastGrade:"again", isNewCard:false, repCount:(current.repCount || 0) + 1 });
         queue.splice(Math.min(3, queue.length), 0, reCard);
       } else {
         sessionCompleted += 1;
       }
     } else if (r === "hard") {
-      progress[current.key] = { box:b, next:todayStr(SCHEDULES.hard[b]), dir:"FR→EN", seen:seen, lastGrade:"hard", updatedAt:now };
+      progress[current.key] = { box:b, next:todayStr(SCHEDULES.hard[b]), dir:"EN→FR", seen:seen, lastGrade:"hard", updatedAt:now };
       if (dayCount === 1 && (current.repCount || 0) === 0) {
-        var reHard = Object.assign({}, current, { box:b, dir:"FR→EN", q:current.en, a:current.fr, seen:seen, lastGrade:"hard", isNewCard:false, repCount:1 });
+        var reHard = Object.assign({}, current, { box:b, dir:"EN→FR", q:current.en, a:current.fr, seen:seen, lastGrade:"hard", isNewCard:false, repCount:1 });
         queue.splice(Math.min(5, queue.length), 0, reHard);
       } else {
         sessionCompleted += 1;
@@ -810,7 +756,7 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
       }
     }
     current.key = newK; current.en = en; current.fr = fr; current.note = note; current.example = ex;
-    var enToFr = current.dir === "FR→EN"; current.q = enToFr ? en : fr; current.a = enToFr ? fr : en;
+    var enToFr = false; current.q = enToFr ? en : fr; current.a = enToFr ? fr : en;
     document.getElementById("q").textContent = current.q;
     if (revealed) { document.getElementById("a").textContent = current.a; document.getElementById("note").textContent = current.note; document.getElementById("audioSentence").textContent = "« " + current.example + " »"; }
     fb.textContent = "Enregistré."; setTimeout(function () { toggleEditPanel(false); }, 400);
@@ -826,9 +772,9 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
     var fb = document.getElementById("addFeedback"); fb.classList.remove("err");
     if (!en || !fr) { fb.classList.add("err"); fb.textContent = "Renseigne l'anglais et le français."; return; }
     pairs.push([en, fr, note, ex]); savePairs();
-    var k = cardKey(en, fr); progress[k] = { box:0, next:todayStr(0), dir:"FR→EN", seen:0, lastGrade:"", updatedAt:Date.now() };
+    var k = cardKey(en, fr); progress[k] = { box:0, next:todayStr(0), dir:"EN→FR", seen:0, lastGrade:"", updatedAt:Date.now() };
     saveProgress();
-    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"FR→EN", q:en, a:fr, note:note, example:ex, box:0, next:todayStr(0), seen:0, lastGrade:"", repCount:0, isNewCard:true });
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"EN→FR", q:en, a:fr, note:note, example:ex, box:0, next:todayStr(0), seen:0, lastGrade:"", repCount:0, isNewCard:true });
     sessionTotal += 1;
     if (!current) nextCard(); else updateStatsLabel();
     document.getElementById("newEn").value = ""; document.getElementById("newFr").value = ""; document.getElementById("newNote").value = "";
@@ -917,90 +863,29 @@ body.answer-revealed #step2:not(.is-hidden):not([hidden]) .btns-4 {
 
 <script>
 (function() {
-  function syncUI() {
-    var step2 = document.getElementById("step2");
-    var revealed = !!(step2 && !step2.classList.contains("is-hidden") && step2.offsetParent !== null);
-    document.body.classList.toggle("answer-revealed", revealed);
-    var sel = document.querySelector('select[id*="dir" i], select[name*="dir" i]');
-    if (sel && sel.value !== "fr2en") sel.value = "fr2en";
-  }
-  document.addEventListener("DOMContentLoaded", syncUI);
-  window.addEventListener("load", syncUI);
-  document.addEventListener("click", function() { setTimeout(syncUI, 30); }, true);
-})();
-</script>
-
-
-<script>
-(function() {
   window.startReviewOnlySession = function(count) {
     var n = Number(count) || 8;
-    // 1. Si le moteur expose buildSessionQueue / queue / pairs dans le scope global
     try {
       if (typeof buildSessionQueue === "function" && typeof pairs !== "undefined" && typeof getCardState === "function" && typeof todayStr === "function") {
         var today = todayStr(0);
-        var reviewPool = [];
+        var pool = [];
         for (var i = 0; i < pairs.length; i++) {
           var pair = pairs[i];
           var st = getCardState(cardKey(pair[0], pair[1]));
           if (st && st.seen > 0 && (st.lastGrade === "again" || st.next <= today)) {
-            reviewPool.push(makeCardObj(pair[0], pair[1], st, 0, false));
+            pool.push(makeCardObj(pair, st, 0, false));
           }
         }
-        if (reviewPool.length) {
-          if (typeof shuffle === "function") shuffle(reviewPool);
-          queue = reviewPool.slice(0, n);
+        if (pool.length) {
+          if (typeof shuffle === "function") shuffle(pool);
+          queue = pool.slice(0, n);
           if (typeof nextCard === "function") nextCard();
           return;
         }
       }
     } catch (e) {}
-
-    // 2. Repli sur startBonusSession si présent
-    if (typeof window.startBonusSession === "function") {
-      window.startBonusSession(n);
-      return;
-    }
-
-    // 3. Repli localStorage en dernier recours
-    try {
-      var raw = localStorage.getItem("srs_progress_v1") || localStorage.getItem("progress") || "{}";
-      var prog = JSON.parse(raw);
-      var dueCount = Object.keys(prog).filter(function(k) {
-        var v = prog[k];
-        return v && (v.reps > 0 || v.lapses > 0 || v.due);
-      }).length;
-      var btn = document.getElementById("reviewOnlyBtn");
-      if (btn) {
-        btn.dataset.reviewCount = String(dueCount);
-        btn.classList.add("is-active");
-      }
-    } catch (e) {}
+    if (typeof window.startBonusSession === "function") window.startBonusSession(n);
   };
-})();
-</script>
-
-
-<script>
-(function() {
-  function showGradesWhenStep2Open() {
-    var step2 = document.getElementById("step2");
-    if (!step2) return;
-    var cs = getComputedStyle(step2);
-    var visible = !step2.classList.contains("is-hidden") && !step2.hasAttribute("hidden") && cs.display !== "none";
-    document.body.classList.toggle("answer-revealed", visible);
-    step2.querySelectorAll(".btns-4").forEach(function(el) {
-      if (visible) {
-        el.removeAttribute("hidden");
-        el.style.removeProperty("display");
-      }
-    });
-  }
-  document.addEventListener("click", function() {
-    setTimeout(showGradesWhenStep2Open, 20);
-    setTimeout(showGradesWhenStep2Open, 120);
-  }, true);
-  document.addEventListener("DOMContentLoaded", showGradesWhenStep2Open);
 })();
 </script>
 
