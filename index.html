@@ -72,65 +72,10 @@
     .sync-banner { margin-top:10px; font-size:12px; color:var(--muted); }
     .is-hidden { display:none !important; }
   
-/* SRS mobile UI patches */
-.grade-row, .grades, #gradeBar, .rating-row {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-}
-#revealBtn, .reveal-btn, button[onclick*="reveal"], button[onclick*="showAnswer"] {
-  width: 100% !important;
-  min-height: 56px !important;
-  padding: 15px 18px !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  border-radius: 14px !important;
-}
-#reviewOnlyBtn, .mode-review {
-  width: 100% !important;
-  min-height: 52px !important;
-  padding: 14px 18px !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  border-radius: 14px !important;
-}
-#belowGradeBar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-
-/* iPhone grading row alignment */
-.grade-row, .grades, #gradeBar, .rating-row, .rate-row, .review-buttons {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  width: 100% !important;
-}
-.grade-row button, .grades button, #gradeBar button, .rating-row button, .rate-row button, .review-buttons button {
-  min-width: 0 !important;
-  padding: 10px 4px !important;
-  font-size: 12px !important;
-  line-height: 1.15 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-@media (max-width: 640px) {
-  .grade-row button, .grades button, #gradeBar button, .rating-row button, .rate-row button, .review-buttons button {
-    padding: 10px 3px !important;
-    font-size: 11.5px !important;
-    letter-spacing: -0.02em !important;
-  }
-}
-
-
+#geminiBox, [id="geminiBox"] { display: none !important; }
 #belowGradeBar {
   display: flex !important;
   flex-direction: column !important;
-  grid-template-columns: none !important;
   gap: 10px !important;
   margin-top: 14px !important;
   width: 100% !important;
@@ -145,46 +90,17 @@
   min-width: 0 !important;
   padding: 10px 4px !important;
   font-size: 12px !important;
-  line-height: 1.15 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+body:not(.answer-revealed) .btns-4,
+#step2.is-hidden .btns-4 {
+  display: none !important;
+}
 @media (max-width: 640px) {
-  .btns-4 {
-    gap: 5px !important;
-  }
-  .btns-4 button {
-    padding: 10px 2px !important;
-    font-size: 11px !important;
-    letter-spacing: -0.02em !important;
-  }
-}
-
-
-#step2 > #geminiSearchForm,
-#step2 > form[action*="gemini.google.com"],
-#step1 ~ #geminiSearchForm:not(#belowGradeBar *) {
-  display: none !important;
-}
-
-
-#geminiBox, [id="geminiBox"] {
-  display: none !important;
-}
-
-
-/* Masquer les 4 boutons de notation avant d'avoir révélé la réponse */
-#step1:not(.is-hidden) ~ .btns-4,
-#step2.is-hidden ~ .btns-4,
-#step2.is-hidden .btns-4,
-body:not(.answer-revealed) .btns-4 {
-  display: none !important;
-}
-#step2:not(.is-hidden) .btns-4,
-body.answer-revealed #step2:not(.is-hidden) .btns-4 {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  .btns-4 { gap: 5px !important; }
+  .btns-4 button { padding: 10px 2px !important; font-size: 11px !important; }
 }
 
 </style>
@@ -303,7 +219,7 @@ body.answer-revealed #step2:not(.is-hidden) .btns-4 {
 (function () {
   var SCHEDULES = { hard:[1,2,5,10,20,35,60], good:[1,3,7,14,30,60,60], easy:[3,7,14,30,60,60,60] };
   var MAX_BOX = 6, SESSION_SIZE = 8, MAX_SAME_DAY_REPEATS = 3, RECENT_WINDOW = 25;
-  var NEW_BATCH_SIZE = 8, DAILY_NEW_CAP = 25, BONUS_NEW_CAP = 5;
+  var NEW_BATCH_SIZE = 5, DAILY_NEW_CAP = 10, BONUS_NEW_CAP = 5;
   var STORAGE_KEY = "srs_en_fr_v4", PAIRS_KEY = "srs_en_fr_pairs_v4", DAILY_KEY = "srs_en_fr_daily_v4", RECENT_KEY = "srs_en_fr_recent_v4", VOICE_KEY = "srs_en_fr_voice_v1";
 
   var DEFAULT_CARDS = [
@@ -777,7 +693,7 @@ body.answer-revealed #step2:not(.is-hidden) .btns-4 {
     document.getElementById("a").textContent = current.a;
     var n = document.getElementById("note"); n.textContent = current.note; setHidden(n, !current.note);
     document.getElementById("audioSentence").textContent = "« " + current.example + " »";
-    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), true);
+    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), false);
     populateVoices(); setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("step2"), false);
   };
 
@@ -969,111 +885,69 @@ body.answer-revealed #step2:not(.is-hidden) .btns-4 {
   loadRemoteDeckThenStart();
 })();
 </script>
-<script>
-</script>
 
 <script>
 (function() {
-  function enforceFrToEn() {
-    var sel = document.querySelector('select[id*="dir" i], select[name*="dir" i]');
-    if (sel) {
-      sel.value = "fr2en";
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    if (window.state && typeof window.state === "object") {
-      window.state.dir = "fr2en";
-    }
-    if (typeof currentDir !== "undefined") {
-      try { currentDir = "fr2en"; } catch (e) {}
-    }
-  }
-
-  function syncAnswerVisibility() {
+  function syncUI() {
     var step2 = document.getElementById("step2");
     var revealed = !!(step2 && !step2.classList.contains("is-hidden") && step2.offsetParent !== null);
     document.body.classList.toggle("answer-revealed", revealed);
-    document.querySelectorAll(".btns-4").forEach(function(el) {
-      if (!revealed) {
-        el.setAttribute("hidden", "hidden");
-      } else {
-        el.removeAttribute("hidden");
-      }
-    });
+    var sel = document.querySelector('select[id*="dir" i], select[name*="dir" i]');
+    if (sel && sel.value !== "fr2en") sel.value = "fr2en";
   }
+  document.addEventListener("DOMContentLoaded", syncUI);
+  window.addEventListener("load", syncUI);
+  document.addEventListener("click", function() { setTimeout(syncUI, 30); }, true);
+})();
+</script>
 
-  function fallbackReviewOnly() {
-    var candidates = [
-      "startReviewOnlySession",
-      "startReviewOnly",
-      "toggleReviewOnly",
-      "enterReviewMode",
-      "reviewOnly"
-    ];
-    for (var i = 0; i < candidates.length; i++) {
-      var fn = window[candidates[i]];
-      if (typeof fn === "function") {
-        fn(8);
-        return true;
+
+<script>
+(function() {
+  window.startReviewOnlySession = function(count) {
+    var n = Number(count) || 8;
+    // 1. Si le moteur expose buildSessionQueue / queue / pairs dans le scope global
+    try {
+      if (typeof buildSessionQueue === "function" && typeof pairs !== "undefined" && typeof getCardState === "function" && typeof todayStr === "function") {
+        var today = todayStr(0);
+        var reviewPool = [];
+        for (var i = 0; i < pairs.length; i++) {
+          var pair = pairs[i];
+          var st = getCardState(cardKey(pair[0], pair[1]));
+          if (st && st.seen > 0 && (st.lastGrade === "again" || st.next <= today)) {
+            reviewPool.push(makeCardObj(pair[0], pair[1], st, 0, false));
+          }
+        }
+        if (reviewPool.length) {
+          if (typeof shuffle === "function") shuffle(reviewPool);
+          queue = reviewPool.slice(0, n);
+          if (typeof nextCard === "function") nextCard();
+          return;
+        }
       }
+    } catch (e) {}
+
+    // 2. Repli sur startBonusSession si présent
+    if (typeof window.startBonusSession === "function") {
+      window.startBonusSession(n);
+      return;
     }
-    // Repli local : filtrer sur les cartes déjà vues / dues dans localStorage
+
+    // 3. Repli localStorage en dernier recours
     try {
       var raw = localStorage.getItem("srs_progress_v1") || localStorage.getItem("progress") || "{}";
       var prog = JSON.parse(raw);
-      var dueKeys = Object.keys(prog).filter(function(k) {
+      var dueCount = Object.keys(prog).filter(function(k) {
         var v = prog[k];
         return v && (v.reps > 0 || v.lapses > 0 || v.due);
-      });
-      if (typeof window.queue !== "undefined" && Array.isArray(window.cards) && dueKeys.length) {
-        window.reviewOnlyMode = true;
-        window.queue = window.cards.filter(function(c) {
-          var k = (c.fr || "") + "||" + (c.en || "");
-          return dueKeys.indexOf(k) !== -1;
-        }).slice(0, 25);
-        if (typeof window.renderCard === "function") window.renderCard();
-        return true;
+      }).length;
+      var btn = document.getElementById("reviewOnlyBtn");
+      if (btn) {
+        btn.dataset.reviewCount = String(dueCount);
+        btn.classList.add("is-active");
       }
     } catch (e) {}
-    var btn = document.getElementById("reviewOnlyBtn");
-    if (btn) {
-      btn.dataset.reviewOnly = btn.dataset.reviewOnly === "1" ? "0" : "1";
-      btn.classList.toggle("is-active", btn.dataset.reviewOnly === "1");
-    }
-    return false;
-  }
-
-  function bindReviewOnlyBtn() {
-    var btn = document.getElementById("reviewOnlyBtn");
-    if (!btn || btn.dataset.srsBound === "1") return;
-    btn.dataset.srsBound = "1";
-    btn.addEventListener("click", function(ev) {
-      enforceFrToEn();
-      var handled = false;
-      if (typeof window.startReviewOnlySession === "function") {
-        window.startReviewOnlySession(8);
-        handled = true;
-      } else if (typeof window.startReviewOnly === "function") {
-        window.startReviewOnly();
-        handled = true;
-      }
-      if (!handled) {
-        ev.preventDefault();
-        fallbackReviewOnly();
-      }
-      setTimeout(syncAnswerVisibility, 20);
-    }, true);
-  }
-
-  function tick() {
-    enforceFrToEn();
-    syncAnswerVisibility();
-    bindReviewOnlyBtn();
-  }
-
-  document.addEventListener("DOMContentLoaded", tick);
-  window.addEventListener("load", tick);
-  document.addEventListener("click", function() { setTimeout(tick, 25); }, true);
-  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+  };
 })();
 </script>
 
