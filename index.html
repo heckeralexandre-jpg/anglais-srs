@@ -161,6 +161,13 @@
   }
 }
 
+
+#step2 > #geminiSearchForm,
+#step2 > form[action*="gemini.google.com"],
+#step1 ~ #geminiSearchForm:not(#belowGradeBar *) {
+  display: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -941,6 +948,27 @@
 
   if ("speechSynthesis" in window) { populateVoices(); window.speechSynthesis.onvoiceschanged = populateVoices; }
   loadRemoteDeckThenStart();
+})();
+</script>
+<script>
+(function() {
+  function dedupGeminiBars() {
+    var bars = Array.from(document.querySelectorAll('#geminiSearchForm, form[action*="gemini.google.com"], .gemini-search'));
+    if (bars.length > 1) {
+      bars.slice(0, -1).forEach(function(el) {
+        var wrap = el.closest('.search-bar, .gemini-bar, .gemini-wrap') || el;
+        wrap.remove();
+      });
+    }
+    var below = document.getElementById('belowGradeBar');
+    if (below) {
+      var inBelow = below.querySelectorAll('#geminiSearchForm, form[action*="gemini.google.com"]');
+      inBelow.forEach(function(el, idx) { if (idx > 0) el.remove(); });
+    }
+  }
+  document.addEventListener('DOMContentLoaded', dedupGeminiBars);
+  window.addEventListener('load', dedupGeminiBars);
+  new MutationObserver(dedupGeminiBars).observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 </body>
