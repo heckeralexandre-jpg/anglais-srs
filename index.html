@@ -173,6 +173,20 @@
   display: none !important;
 }
 
+
+/* Masquer les 4 boutons de notation avant d'avoir révélé la réponse */
+#step1:not(.is-hidden) ~ .btns-4,
+#step2.is-hidden ~ .btns-4,
+#step2.is-hidden .btns-4,
+body:not(.answer-revealed) .btns-4 {
+  display: none !important;
+}
+#step2:not(.is-hidden) .btns-4,
+body.answer-revealed #step2:not(.is-hidden) .btns-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
 </style>
 </head>
 <body>
@@ -957,5 +971,111 @@
 </script>
 <script>
 </script>
+
+<script>
+(function() {
+  function enforceFrToEn() {
+    var sel = document.querySelector('select[id*="dir" i], select[name*="dir" i]');
+    if (sel) {
+      sel.value = "fr2en";
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (window.state && typeof window.state === "object") {
+      window.state.dir = "fr2en";
+    }
+    if (typeof currentDir !== "undefined") {
+      try { currentDir = "fr2en"; } catch (e) {}
+    }
+  }
+
+  function syncAnswerVisibility() {
+    var step2 = document.getElementById("step2");
+    var revealed = !!(step2 && !step2.classList.contains("is-hidden") && step2.offsetParent !== null);
+    document.body.classList.toggle("answer-revealed", revealed);
+    document.querySelectorAll(".btns-4").forEach(function(el) {
+      if (!revealed) {
+        el.setAttribute("hidden", "hidden");
+      } else {
+        el.removeAttribute("hidden");
+      }
+    });
+  }
+
+  function fallbackReviewOnly() {
+    var candidates = [
+      "startReviewOnlySession",
+      "startReviewOnly",
+      "toggleReviewOnly",
+      "enterReviewMode",
+      "reviewOnly"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var fn = window[candidates[i]];
+      if (typeof fn === "function") {
+        fn(8);
+        return true;
+      }
+    }
+    // Repli local : filtrer sur les cartes déjà vues / dues dans localStorage
+    try {
+      var raw = localStorage.getItem("srs_progress_v1") || localStorage.getItem("progress") || "{}";
+      var prog = JSON.parse(raw);
+      var dueKeys = Object.keys(prog).filter(function(k) {
+        var v = prog[k];
+        return v && (v.reps > 0 || v.lapses > 0 || v.due);
+      });
+      if (typeof window.queue !== "undefined" && Array.isArray(window.cards) && dueKeys.length) {
+        window.reviewOnlyMode = true;
+        window.queue = window.cards.filter(function(c) {
+          var k = (c.fr || "") + "||" + (c.en || "");
+          return dueKeys.indexOf(k) !== -1;
+        }).slice(0, 25);
+        if (typeof window.renderCard === "function") window.renderCard();
+        return true;
+      }
+    } catch (e) {}
+    var btn = document.getElementById("reviewOnlyBtn");
+    if (btn) {
+      btn.dataset.reviewOnly = btn.dataset.reviewOnly === "1" ? "0" : "1";
+      btn.classList.toggle("is-active", btn.dataset.reviewOnly === "1");
+    }
+    return false;
+  }
+
+  function bindReviewOnlyBtn() {
+    var btn = document.getElementById("reviewOnlyBtn");
+    if (!btn || btn.dataset.srsBound === "1") return;
+    btn.dataset.srsBound = "1";
+    btn.addEventListener("click", function(ev) {
+      enforceFrToEn();
+      var handled = false;
+      if (typeof window.startReviewOnlySession === "function") {
+        window.startReviewOnlySession(8);
+        handled = true;
+      } else if (typeof window.startReviewOnly === "function") {
+        window.startReviewOnly();
+        handled = true;
+      }
+      if (!handled) {
+        ev.preventDefault();
+        fallbackReviewOnly();
+      }
+      setTimeout(syncAnswerVisibility, 20);
+    }, true);
+  }
+
+  function tick() {
+    enforceFrToEn();
+    syncAnswerVisibility();
+    bindReviewOnlyBtn();
+  }
+
+  document.addEventListener("DOMContentLoaded", tick);
+  window.addEventListener("load", tick);
+  document.addEventListener("click", function() { setTimeout(tick, 25); }, true);
+  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+})();
+</script>
+
 </body>
 </html>
