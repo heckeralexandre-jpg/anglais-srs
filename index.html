@@ -71,6 +71,24 @@
     .sync-banner { margin-top:10px; font-size:12px; color:var(--muted); }
     .is-hidden { display:none !important; }
   @media (max-width:460px){.btns-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}.btns-4 button{padding:12px 3px;font-size:12px;border-radius:11px;white-space:nowrap;}}
+
+#revealBtn, .reveal-btn, button[onclick*="reveal"], button[onclick*="showAnswer"] {
+  width: 100%;
+  min-height: 54px;
+  padding: 15px 18px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 14px;
+}
+#reviewOnlyBtn, .mode-review {
+  width: 100%;
+  min-height: 50px;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 14px;
+}
+
 </style>
 </head>
 <body>
@@ -359,12 +377,12 @@
     var core = clean.replace(/^to\s+/i, "").replace(/…/g, "it").trim();
     var coreLower = core.toLowerCase();
     if (/^(a|an|the)\s+/i.test(core)) return "We noticed " + coreLower + " during the session.";
-    if (/(ing|ed)/i.test(words[0]) && words.length >= 2) {
+    if (/\b(ing|ed)\b/i.test(words[0]) && words.length >= 2) {
       return /[.!?]$/.test(clean) ? clean : clean + ".";
     }
     return /[.!?]$/.test(clean) ? clean : clean + ".";
   }
-  if (typeof loadCards === "function") { loadCards(); } else if (typeof startApp === "function") { startApp(); }
+  document.dispatchEvent(new Event("DOMContentLoaded")); if (typeof renderCard === "function") { renderCard(); } else { var ld = document.getElementById("loading"); if (ld) ld.textContent = "Prêt — clique sur Voir la réponse ou + Ajouter une carte."; }
 })();
 </script>
 </body>
