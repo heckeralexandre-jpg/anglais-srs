@@ -168,6 +168,11 @@
   display: none !important;
 }
 
+
+#geminiBox, [id="geminiBox"] {
+  display: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -758,7 +763,7 @@
     document.getElementById("a").textContent = current.a;
     var n = document.getElementById("note"); n.textContent = current.note; setHidden(n, !current.note);
     document.getElementById("audioSentence").textContent = "« " + current.example + " »";
-    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), false);
+    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), true);
     populateVoices(); setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("step2"), false);
   };
 
@@ -951,25 +956,6 @@
 })();
 </script>
 <script>
-(function() {
-  function dedupGeminiBars() {
-    var bars = Array.from(document.querySelectorAll('#geminiSearchForm, form[action*="gemini.google.com"], .gemini-search'));
-    if (bars.length > 1) {
-      bars.slice(0, -1).forEach(function(el) {
-        var wrap = el.closest('.search-bar, .gemini-bar, .gemini-wrap') || el;
-        wrap.remove();
-      });
-    }
-    var below = document.getElementById('belowGradeBar');
-    if (below) {
-      var inBelow = below.querySelectorAll('#geminiSearchForm, form[action*="gemini.google.com"]');
-      inBelow.forEach(function(el, idx) { if (idx > 0) el.remove(); });
-    }
-  }
-  document.addEventListener('DOMContentLoaded', dedupGeminiBars);
-  window.addEventListener('load', dedupGeminiBars);
-  new MutationObserver(dedupGeminiBars).observe(document.body || document.documentElement, { childList: true, subtree: true });
-})();
 </script>
 </body>
 </html>
