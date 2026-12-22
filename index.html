@@ -38,7 +38,8 @@
     .ask-status { margin-top:6px; font-size:12px; color:var(--muted); min-height:16px; }
     .btns { display:flex; gap:12px; margin-top:18px; }
     .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:18px; }
-    @media (max-width: 460px) { .btns-4 { grid-template-columns:repeat(4, 1fr); gap:5px; } .btns-4 button { padding:12px 4px; font-size:12px; } }
+    @media (max-width: 460px) {
+      .btns-4 { grid-template-columns:repeat(2, 1fr); gap:10px; }
       .ask-row { flex-direction:column; }
     }
     button { border:0; border-radius:14px; padding:14px 10px; font-size:15px; font-weight:600; cursor:pointer; }
@@ -70,23 +71,34 @@
     .feedback.err { color:var(--again-txt); }
     .sync-banner { margin-top:10px; font-size:12px; color:var(--muted); }
     .is-hidden { display:none !important; }
-  @media (max-width:460px){.btns-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}.btns-4 button{padding:12px 3px;font-size:12px;border-radius:11px;white-space:nowrap;}}
-
+  
+/* SRS mobile UI patches */
+.grade-row, .grades, #gradeBar, .rating-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
 #revealBtn, .reveal-btn, button[onclick*="reveal"], button[onclick*="showAnswer"] {
-  width: 100%;
-  min-height: 54px;
-  padding: 15px 18px;
-  font-size: 16px;
-  font-weight: 700;
-  border-radius: 14px;
+  width: 100% !important;
+  min-height: 56px !important;
+  padding: 15px 18px !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  border-radius: 14px !important;
 }
 #reviewOnlyBtn, .mode-review {
-  width: 100%;
-  min-height: 50px;
-  padding: 14px 18px;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: 14px;
+  width: 100% !important;
+  min-height: 52px !important;
+  padding: 14px 18px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  border-radius: 14px !important;
+}
+#belowGradeBar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 </style>
@@ -98,27 +110,30 @@
     <span id="stats"></span>
   </div>
   <div class="card">
-    
-    
-    
-    
-    
+    <div class="dir" id="dir"></div>
+    <div class="q" id="q"></div>
+    <div class="hr is-hidden" id="hr"></div>
+    <div class="a" id="a"></div>
+    <div class="note is-hidden" id="note"></div>
     <div class="audio-box is-hidden" id="audioBox">
-      
+      <div class="audio-sentence" id="audioSentence"></div>
       <div class="audio-controls">
         <button class="speak-btn" id="speakBtn" type="button" onclick="speakExample()">🔊 Écouter la phrase</button>
         <select class="voice-select" id="voiceSelect" aria-label="Voix anglaise" onchange="saveVoicePreference()"></select>
       </div>
-      
+      <div class="voice-hint" id="voiceHint"></div>
     </div>
-    
+    <div class="ask-gemini is-hidden" id="geminiBox">
+      <div class="ask-row">
+        <input class="ask-input" id="geminiQuestion" type="text" placeholder="Poser une question à Gemini sur cette carte…" autocomplete="off" />
+        <button class="ask-btn" type="button" onclick="askGemini()">Demander à Gemini</button>
       </div>
       <div class="ask-chips">
-        
-        
-        
+        <button class="chip" type="button" onclick="setGeminiPreset('Donne-moi 3 exemples naturels (oral et écrit).')">3 exemples</button>
+        <button class="chip" type="button" onclick="setGeminiPreset('Quelle est la nuance de registre et les faux amis éventuels ?')">Nuance / registre</button>
+        <button class="chip" type="button" onclick="setGeminiPreset('Y a-t-il des synonymes ou expressions proches ?')">Synonymes</button>
       </div>
-      
+      <div class="ask-status" id="geminiStatus"></div>
     </div>
   </div>
   <div class="btns" id="step1">
@@ -130,8 +145,10 @@
     <button class="good" type="button" onclick="grade('good')">Bien</button>
     <button class="easy" type="button" onclick="grade('easy')">Parfait</button>
   </div>
-<div id="belowGradeBar" style="display:flex;flex-direction:column;gap:10px;margin-top:14px;"><button class="mode-review" id="reviewOnlyBtn" type="button" onclick="startReviewOnlySession(8)">Revoir seulement</button>
-<form id="geminiSearchForm" action="https://gemini.google.com/app" method="get" target="_blank" style="display:flex;gap:8px;width:100%;"><input id="geminiQuery" name="q" type="search" placeholder="Chercher sur Gemini (nuance, exemple)…" style="flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:#1d1d1f;" /><button type="submit" style="border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;background:#1d1d1f;color:#fff;cursor:pointer;">Gemini</button></form></div>
+<div id="belowGradeBar">
+<button class="mode-review" id="reviewOnlyBtn" type="button" onclick="startReviewOnlySession(8)">Revoir seulement</button>
+<form id="geminiSearchForm" action="https://gemini.google.com/app" method="get" target="_blank" style="display:flex;gap:8px;width:100%;"><input id="geminiQuery" name="q" type="search" placeholder="Chercher sur Gemini (nuance, exemple)..." style="flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:#1d1d1f;" /><button type="submit" style="border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;background:#1d1d1f;color:#fff;cursor:pointer;">Gemini</button></form>
+</div>
   <div class="done-actions is-hidden" id="doneActions">
     <button class="primary-next" type="button" onclick="startNextSession(8)">Refaire 8 cartes</button>
     <button class="secondary-next" type="button" onclick="startBonusSession(5)">Bonus : 5 cartes</button>
@@ -145,7 +162,7 @@
     <button type="button" onclick="regenerateAllExamples()">Régénérer exemples</button>
     <button type="button" onclick="resetAll()">Réinitialiser</button>
   </div>
-  
+  <div class="sync-banner" id="syncStatus"></div>
 
   <div class="panel is-hidden" id="editPanel">
     <div class="panel-head">
@@ -172,11 +189,7 @@
       <button class="cancel-btn" type="button" onclick="toggleEditPanel(false)">Fermer</button>
       <button class="save-btn" type="button" onclick="saveEditCard()">Enregistrer</button>
     </div>
-    
-  </div>
-  <div id="belowGradeBar" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-    
+    <div class="feedback" id="editFeedback"></div>
   </div>
 
   <div class="panel is-hidden" id="addPanel">
@@ -197,14 +210,14 @@
       <button class="cancel-btn" type="button" onclick="toggleAddPanel(false)">Fermer</button>
       <button class="save-btn" type="button" onclick="addCard()">Ajouter à la deck</button>
     </div>
-    
+    <div class="feedback" id="addFeedback"></div>
   </div>
 </div>
 <script>
 (function () {
   var SCHEDULES = { hard:[1,2,5,10,20,35,60], good:[1,3,7,14,30,60,60], easy:[3,7,14,30,60,60,60] };
   var MAX_BOX = 6, SESSION_SIZE = 8, MAX_SAME_DAY_REPEATS = 3, RECENT_WINDOW = 25;
-  var NEW_BATCH_SIZE = 5, DAILY_NEW_CAP = 10, BONUS_NEW_CAP = 5;
+  var NEW_BATCH_SIZE = 8, DAILY_NEW_CAP = 25, BONUS_NEW_CAP = 5;
   var STORAGE_KEY = "srs_en_fr_v4", PAIRS_KEY = "srs_en_fr_pairs_v4", DAILY_KEY = "srs_en_fr_daily_v4", RECENT_KEY = "srs_en_fr_recent_v4", VOICE_KEY = "srs_en_fr_voice_v1";
 
   var DEFAULT_CARDS = [
@@ -377,34 +390,498 @@
     var core = clean.replace(/^to\s+/i, "").replace(/…/g, "it").trim();
     var coreLower = core.toLowerCase();
     if (/^(a|an|the)\s+/i.test(core)) return "We noticed " + coreLower + " during the session.";
-    if (/\b(ing|ed)\b/i.test(words[0]) && words.length >= 2) {
-      return /[.!?]$/.test(clean) ? clean : clean + ".";
-    }
-    return /[.!?]$/.test(clean) ? clean : clean + ".";
+    if (/\b(ing|ed)\b/i.test(words[0]) && words.length <= 3) return "They were " + coreLower + " earlier.";
+    return "Let's use " + coreLower + " in context.";
   }
-  document.dispatchEvent(new Event("DOMContentLoaded")); if (typeof renderCard === "function") { renderCard(); } else { var ld = document.getElementById("loading"); if (ld) ld.textContent = "Prêt — clique sur Voir la réponse ou + Ajouter une carte."; }
+  function autoNote(en, fr) {
+    var key = String(en || "").trim().toLowerCase();
+    if (DEFAULT_NOTES[key]) return DEFAULT_NOTES[key];
+    var cleanEn = String(en || "").trim().replace(/[.!?]+$/, "");
+    return "Ex. : « " + cleanEn + ". » • Réflexe : " + fr + ".";
+  }
+  function normalizePairs(list) {
+    if (!Array.isArray(list)) return [];
+    var seenKeys = {}, out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      var en = String((item && item[0]) || "").trim();
+      var fr = String((item && item[1]) || "").trim();
+      if (!en || !fr) continue;
+      var k = cardKey(en, fr);
+      if (seenKeys[k]) continue;
+      seenKeys[k] = true;
+      var note = String((item && item[2]) || "").trim() || autoNote(en, fr);
+      var rawEx = String((item && item[3]) || "").trim();
+      var ex = (!rawEx || /try working/i.test(rawEx)) ? buildExampleSentence(en) : rawEx;
+      out.push([en, fr, note, ex]);
+    }
+    return out;
+  }
+  function mergePairs(localList, remoteList) {
+    var remoteNorm = normalizePairs(remoteList), localNorm = normalizePairs(localList);
+    var map = {}, order = [];
+    for (var i = 0; i < remoteNorm.length; i++) { var rItem = remoteNorm[i], rk = cardKey(rItem[0], rItem[1]); map[rk] = rItem; order.push(rk); }
+    for (var j = 0; j < localNorm.length; j++) { var lItem = localNorm[j], lk = cardKey(lItem[0], lItem[1]); if (!map[lk]) { map[lk] = lItem; order.push(lk); } }
+    return order.map(function (k) { return map[k]; });
+  }
+  function parseTSV(text) {
+    return String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var sep = l.indexOf("\t") !== -1 ? "\t" : ";";
+      var p = l.split(sep);
+      var en = String(p[0] || "").trim(), fr = String(p[1] || "").trim();
+      if (!en || !fr) return null;
+      return [en, fr, String(p[2] || "").trim() || autoNote(en, fr), String(p[3] || "").trim() || buildExampleSentence(en)];
+    }).filter(Boolean);
+  }
+
+  var progress = safeJSONParse(STORAGE_KEY, {});
+  if (!progress || typeof progress !== "object") progress = {};
+  var pairs = normalizePairs(safeJSONParse(PAIRS_KEY, null) || DEFAULT_CARDS);
+  if (!pairs.length) pairs = normalizePairs(DEFAULT_CARDS);
+  var dailyStore = safeJSONParse(DAILY_KEY, {});
+  if (!dailyStore || dailyStore.date !== todayStr(0) || typeof dailyStore.counts !== "object" || typeof dailyStore.newIntroduced !== "object") {
+    dailyStore = { date: todayStr(0), counts: {}, newIntroduced: {} };
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+  }
+  var recentKeys = safeJSONParse(RECENT_KEY, []);
+  if (!Array.isArray(recentKeys)) recentKeys = [];
+  var selectedVoiceURI = "";
+  try { selectedVoiceURI = localStorage.getItem(VOICE_KEY) || ""; } catch (e) {}
+
+  var queue = [], current = null, revealed = false, bonusMode = false;
+  var sessionTotal = SESSION_SIZE, sessionCompleted = 0, sessionNumber = 1;
+
+  function getCardState(key) {
+    var today = todayStr(0), raw = progress[key];
+    if (!raw || typeof raw !== "object") return { box:0, next:today, dir:"FR→EN", seen:0, lastGrade:"", updatedAt:0 };
+    return {
+      box: typeof raw.box === "number" && isFinite(raw.box) ? raw.box : 0,
+      next: raw.next || today,
+      dir: raw.dir === "FR→EN" ? "FR→EN" : "FR→EN",
+      seen: typeof raw.seen === "number" ? raw.seen : 1,
+      lastGrade: raw.lastGrade || "",
+      updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0
+    };
+  }
+  function getDailyCount(k) { return (dailyStore.date === todayStr(0) && dailyStore.counts && dailyStore.counts[k]) ? dailyStore.counts[k] : 0; }
+  function incrementDailyCount(k) {
+    if (dailyStore.date !== todayStr(0)) dailyStore = { date: todayStr(0), counts: {}, newIntroduced: {} };
+    dailyStore.counts[k] = getDailyCount(k) + 1;
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+  }
+  function markNewIntroducedToday(k) {
+    if (dailyStore.date !== todayStr(0)) dailyStore = { date: todayStr(0), counts: {}, newIntroduced: {} };
+    if (!dailyStore.newIntroduced) dailyStore.newIntroduced = {};
+    dailyStore.newIntroduced[k] = true;
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+  }
+  function countNewIntroducedToday() {
+    if (dailyStore.date !== todayStr(0) || !dailyStore.newIntroduced) return 0;
+    return Object.keys(dailyStore.newIntroduced).length;
+  }
+
+  function voiceQualityScore(v) {
+    var n = (v.name || "").toLowerCase(), u = (v.voiceURI || "").toLowerCase(), l = (v.lang || "").toLowerCase(), s = 0;
+    if (l.indexOf("en-gb") === 0) s += 30; else if (l.indexOf("en-us") === 0) s += 25;
+    if (/premium|enhanced|neural|natural|studio|wavenet/.test(n + " " + u)) s += 80;
+    if (/siri/.test(n)) s += 50;
+    if (/compact|eloquence|espeak/.test(n + " " + u)) s -= 60;
+    if (v.localService) s += 10;
+    return s;
+  }
+  function getEnglishVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    return (window.speechSynthesis.getVoices() || []).filter(function (v) { return /^en[-_]/i.test(v.lang); })
+      .sort(function (a, b) { return voiceQualityScore(b) - voiceQualityScore(a) || a.name.localeCompare(b.name); });
+  }
+  function populateVoices() {
+    var sel = document.getElementById("voiceSelect"), hint = document.getElementById("voiceHint");
+    if (!sel) return;
+    var voices = getEnglishVoices(), prev = sel.value || selectedVoiceURI;
+    sel.innerHTML = "";
+    var opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = voices.length ? "Meilleure voix EN" : "Voix EN indisponible";
+    sel.appendChild(opt0);
+    for (var i = 0; i < voices.length; i++) {
+      var o = document.createElement("option");
+      o.value = voices[i].voiceURI; o.textContent = voices[i].name + " (" + voices[i].lang + ")";
+      sel.appendChild(o);
+    }
+    if (prev && voices.some(function (v) { return v.voiceURI === prev; })) sel.value = prev;
+    else if (voices.length) { sel.value = voices[0].voiceURI; selectedVoiceURI = voices[0].voiceURI; }
+    if (hint) hint.textContent = voices.length ? "Voix : " + (voices.filter(function (v) { return v.voiceURI === sel.value; })[0] || voices[0]).name : "Aucune voix EN détectée.";
+  }
+  window.saveVoicePreference = function () {
+    selectedVoiceURI = document.getElementById("voiceSelect").value;
+    try { localStorage.setItem(VOICE_KEY, selectedVoiceURI); } catch (e) {}
+    populateVoices();
+  };
+  function stopSpeech() { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {} }
+  window.speakExample = function () {
+    if (!current || !current.example || !("speechSynthesis" in window)) return;
+    stopSpeech(); populateVoices();
+    var voices = getEnglishVoices(), target = document.getElementById("voiceSelect").value || selectedVoiceURI;
+    var voice = voices.filter(function (v) { return v.voiceURI === target; })[0] || voices[0] || null;
+    var u = new SpeechSynthesisUtterance(current.example);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = "en-GB"; }
+    u.rate = 0.98;
+    var btn = document.getElementById("speakBtn");
+    btn.disabled = true; btn.textContent = "🔊 Lecture…";
+    u.onend = u.onerror = function () { btn.disabled = false; btn.textContent = "🔊 Écouter la phrase"; };
+    window.speechSynthesis.speak(u);
+  };
+  window.setGeminiPreset = function (t) { var i = document.getElementById("geminiQuestion"); i.value = t; i.focus(); };
+  window.askGemini = function () {
+    if (!current) return;
+    var q = document.getElementById("geminiQuestion").value.trim() || "Explique-moi cette expression en détail.";
+    var prompt = ["Carte SRS (" + current.dir + ") :", "- EN : " + current.en, "- FR : " + current.fr, "- Note : " + current.note, "- Exemple : " + current.example, "", "Question : " + q].join("\n");
+    var status = document.getElementById("geminiStatus");
+    var openG = function () { window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(prompt).then(function () { status.textContent = "Contexte copié — colle-le dans Gemini."; openG(); }, openG);
+    } else { openG(); }
+  };
+
+  function pushRecent(k) {
+    recentKeys = recentKeys.filter(function (x) { return x !== k; });
+    recentKeys.push(k);
+    if (recentKeys.length > RECENT_WINDOW) recentKeys = recentKeys.slice(-RECENT_WINDOW);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (e) {}
+  }
+  function recentRank(k) { var idx = recentKeys.indexOf(k); return idx === -1 ? 0 : (recentKeys.length - idx); }
+  function savePairs() { try { localStorage.setItem(PAIRS_KEY, JSON.stringify(pairs)); } catch (e) {} }
+  function saveProgress() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {} }
+  function syncEditButton() { var b = document.getElementById("editBtn"); if (b) b.disabled = !current; }
+
+  function makeCardObj(p, st, repCount, isNewCard) {
+    var k = cardKey(p[0], p[1]), enToFr = st.dir === "FR→EN";
+    return {
+      key: k, en: p[0], fr: p[1], dir: st.dir,
+      q: enToFr ? p[0] : p[1], a: enToFr ? p[1] : p[0],
+      note: p[2], example: p[3], box: st.box, next: st.next, seen: st.seen, lastGrade: st.lastGrade,
+      repCount: repCount || 0, isNewCard: Boolean(isNewCard)
+    };
+  }
+
+  function countPendingReviews() {
+    var today = todayStr(0), c = 0;
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i], k = cardKey(p[0], p[1]), st = getCardState(k);
+      if (st.seen > 0 && (st.next <= today || (st.lastGrade === "again" && getDailyCount(k) < MAX_SAME_DAY_REPEATS))) c++;
+    }
+    return c;
+  }
+
+  function updateStatsLabel() {
+    var today = todayStr(0), pending = countPendingReviews(), newToday = countNewIntroducedToday();
+    var seenToday = pairs.filter(function (p) { return getDailyCount(cardKey(p[0], p[1])) >= 1; }).length;
+    var sched = pairs.filter(function (p) { return getCardState(cardKey(p[0], p[1])).next > today; }).length;
+    var rem = queue.length + (current ? 1 : 0);
+    document.getElementById("stats").textContent = "Session #" + sessionNumber + " • À réviser " + pending + " • Nouvelles " + newToday + "/" + DAILY_NEW_CAP + " • " + rem + " rest. • " + seenToday + " vues • " + sched + " plan.";
+  }
+
+  function buildSessionQueue(size, isBonus) {
+    bonusMode = Boolean(isBonus);
+    var targetSize = size || SESSION_SIZE;
+    var today = todayStr(0);
+    var againPool = [], duePool = [], newPool = [];
+
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i], k = cardKey(p[0], p[1]), st = getCardState(k);
+      if (st.seen === 0) {
+        newPool.push(makeCardObj(p, st, 0, true));
+      } else if (st.lastGrade === "again" && getDailyCount(k) < MAX_SAME_DAY_REPEATS) {
+        againPool.push(makeCardObj(p, st, 0, false));
+      } else if (st.next <= today) {
+        duePool.push(makeCardObj(p, st, 0, false));
+      }
+    }
+
+    function sortByRarity(list) {
+      return list.sort(function (a, b) {
+        var ra = recentRank(a.key), rb = recentRank(b.key);
+        if (ra !== rb) return ra - rb;
+        if (a.next !== b.next) return a.next < b.next ? -1 : 1;
+        return Math.random() - 0.5;
+      });
+    }
+
+    againPool = sortByRarity(againPool);
+    duePool = sortByRarity(duePool);
+
+    var picked = [], used = {};
+    function takeFrom(list, maxCount) {
+      for (var i = 0; i < list.length && picked.length < targetSize && maxCount > 0; i++) {
+        if (used[list[i].key]) continue;
+        used[list[i].key] = true;
+        picked.push(list[i]);
+        maxCount--;
+      }
+    }
+
+    if (!isBonus) {
+      takeFrom(againPool, targetSize);
+      takeFrom(duePool, targetSize);
+    }
+
+    var remainingDailyNew = Math.max(0, DAILY_NEW_CAP - countNewIntroducedToday());
+    var newCapForSession = isBonus ? Math.min(BONUS_NEW_CAP, remainingDailyNew || BONUS_NEW_CAP) : Math.min(NEW_BATCH_SIZE, remainingDailyNew);
+    if (picked.length < targetSize && newCapForSession > 0) {
+      var beforeNew = picked.length;
+      takeFrom(newPool, newCapForSession);
+      for (var kIdx = beforeNew; kIdx < picked.length; kIdx++) markNewIntroducedToday(picked[kIdx].key);
+    }
+
+    if (!picked.length) {
+      var fallback = shuffle(pairs.filter(function (p) { return getCardState(cardKey(p[0], p[1])).seen > 0; })
+        .map(function (p) { return makeCardObj(p, getCardState(cardKey(p[0], p[1])), 0, false); }));
+      takeFrom(fallback, targetSize);
+    }
+
+    queue = shuffle(picked);
+    sessionTotal = queue.length || targetSize;
+    sessionCompleted = 0;
+    nextCard();
+  }
+
+  window.startNextSession = function (size) {
+    sessionNumber += 1;
+    buildSessionQueue(size || SESSION_SIZE, false);
+  };
+  window.startBonusSession = function (count) {
+    sessionNumber += 1;
+    buildSessionQueue(count || 5, true);
+  };
+
+  function nextCard() {
+    stopSpeech(); revealed = false;
+    setHidden(document.getElementById("step2"), true); setHidden(document.getElementById("step1"), false);
+    setHidden(document.getElementById("doneActions"), true); setHidden(document.getElementById("hr"), true);
+    setHidden(document.getElementById("note"), true); setHidden(document.getElementById("audioBox"), true);
+    setHidden(document.getElementById("geminiBox"), true);
+    document.getElementById("a").textContent = ""; document.getElementById("geminiStatus").textContent = "";
+    var sb = document.getElementById("speakBtn"); sb.disabled = false; sb.textContent = "🔊 Écouter la phrase";
+
+    if (!queue.length) {
+      current = null; syncEditButton(); setHidden(document.getElementById("editPanel"), true);
+      var pending = countPendingReviews(), leftNew = Math.max(0, DAILY_NEW_CAP - countNewIntroducedToday());
+      document.getElementById("dir").textContent = "Session terminée";
+      document.getElementById("q").textContent = pending > 0
+        ? "Session terminée (" + pending + " révisions restantes). Refaire 8 cartes ?"
+        : "Révisions à jour (" + leftNew + " nouvelles dispo aujourd'hui). Voulez-vous refaire 8 cartes ?";
+      document.getElementById("meta").textContent = sessionTotal + "/" + sessionTotal;
+      setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("doneActions"), false);
+      updateStatsLabel(); return;
+    }
+
+    current = queue.shift(); syncEditButton();
+    var stepNum = Math.min(sessionCompleted + 1, sessionTotal);
+    var tags = [];
+    if (current.isNewCard) tags.push("nouvelle");
+    if (current.repCount > 0) tags.push("répété x" + (current.repCount + 1));
+    document.getElementById("dir").textContent = current.dir + (tags.length ? " • " + tags.join(" • ") : "");
+    document.getElementById("q").textContent = current.q;
+    document.getElementById("meta").textContent = "Carte " + stepNum + "/" + sessionTotal + " • Boîte " + current.box + "/" + MAX_BOX + (bonusMode ? " • bonus" : "");
+    updateStatsLabel();
+  }
+
+  window.reveal = function () {
+    if (!current || revealed) return; revealed = true;
+    setHidden(document.getElementById("hr"), false);
+    document.getElementById("a").textContent = current.a;
+    var n = document.getElementById("note"); n.textContent = current.note; setHidden(n, !current.note);
+    document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    setHidden(document.getElementById("audioBox"), false); setHidden(document.getElementById("geminiBox"), false);
+    populateVoices(); setHidden(document.getElementById("step1"), true); setHidden(document.getElementById("step2"), false);
+  };
+
+  window.grade = function (r) {
+    if (!current) return;
+    pushRecent(current.key);
+    incrementDailyCount(current.key);
+
+    var prev = getCardState(current.key);
+    var b = current.box || 0;
+    var seen = (prev.seen || 0) + 1;
+    var now = Date.now();
+    var dayCount = getDailyCount(current.key);
+
+    if (r === "again") {
+      progress[current.key] = { box:0, next:todayStr(0), dir:"FR→EN", seen:seen, lastGrade:"again", updatedAt:now };
+      if (dayCount <= MAX_SAME_DAY_REPEATS) {
+        var reCard = Object.assign({}, current, { box:0, dir:"FR→EN", q:current.en, a:current.fr, seen:seen, lastGrade:"again", isNewCard:false, repCount:(current.repCount || 0) + 1 });
+        queue.splice(Math.min(3, queue.length), 0, reCard);
+      } else {
+        sessionCompleted += 1;
+      }
+    } else if (r === "hard") {
+      progress[current.key] = { box:b, next:todayStr(SCHEDULES.hard[b]), dir:"FR→EN", seen:seen, lastGrade:"hard", updatedAt:now };
+      if (dayCount === 1 && (current.repCount || 0) === 0) {
+        var reHard = Object.assign({}, current, { box:b, dir:"FR→EN", q:current.en, a:current.fr, seen:seen, lastGrade:"hard", isNewCard:false, repCount:1 });
+        queue.splice(Math.min(5, queue.length), 0, reHard);
+      } else {
+        sessionCompleted += 1;
+      }
+    } else {
+      var nb = Math.min(b + (r === "easy" ? 2 : 1), MAX_BOX);
+      progress[current.key] = { box:nb, next:todayStr(SCHEDULES[r][nb]), dir:"FR→EN", seen:seen, lastGrade:r, updatedAt:now };
+      sessionCompleted += 1;
+    }
+    saveProgress();
+    nextCard();
+  };
+
+  window.regenerateAllExamples = function () {
+    for (var i = 0; i < pairs.length; i++) pairs[i][3] = buildExampleSentence(pairs[i][0]);
+    savePairs();
+    if (current) {
+      current.example = buildExampleSentence(current.en);
+      if (revealed) document.getElementById("audioSentence").textContent = "« " + current.example + " »";
+    }
+    document.getElementById("syncStatus").textContent = "Exemples régénérés pour " + pairs.length + " cartes.";
+  };
+
+  window.toggleEditPanel = function (force) {
+    if (!current) return;
+    var p = document.getElementById("editPanel"), next = typeof force === "boolean" ? force : p.classList.contains("is-hidden");
+    if (next) {
+      setHidden(document.getElementById("addPanel"), true);
+      document.getElementById("editEn").value = current.en; document.getElementById("editFr").value = current.fr;
+      document.getElementById("editNote").value = current.note || ""; document.getElementById("editExample").value = current.example || "";
+      document.getElementById("editFeedback").textContent = "";
+    }
+    setHidden(p, !next);
+  };
+  window.regenerateEditExample = function () {
+    var en = document.getElementById("editEn").value.trim();
+    if (en) document.getElementById("editExample").value = buildExampleSentence(en);
+  };
+  window.saveEditCard = function () {
+    if (!current) return;
+    var en = document.getElementById("editEn").value.trim(), fr = document.getElementById("editFr").value.trim();
+    var note = document.getElementById("editNote").value.trim() || autoNote(en, fr);
+    var ex = document.getElementById("editExample").value.trim() || buildExampleSentence(en);
+    var fb = document.getElementById("editFeedback"); fb.classList.remove("err");
+    if (!en || !fr) { fb.classList.add("err"); fb.textContent = "Renseigne l'anglais et le français."; return; }
+    var oldK = current.key, newK = cardKey(en, fr);
+    if (pairs.some(function (p) { return cardKey(p[0], p[1]) === newK && oldK !== newK; })) {
+      fb.classList.add("err"); fb.textContent = "Une autre carte utilise déjà ce couple."; return;
+    }
+    for (var i = 0; i < pairs.length; i++) { if (cardKey(pairs[i][0], pairs[i][1]) === oldK) { pairs[i] = [en, fr, note, ex]; break; } }
+    savePairs();
+    if (oldK !== newK) {
+      if (progress[oldK]) { progress[newK] = progress[oldK]; delete progress[oldK]; saveProgress(); }
+      recentKeys = recentKeys.map(function (x) { return x === oldK ? newK : x; });
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (e) {}
+      if (dailyStore.counts && Object.prototype.hasOwnProperty.call(dailyStore.counts, oldK)) {
+        dailyStore.counts[newK] = dailyStore.counts[oldK]; delete dailyStore.counts[oldK];
+        try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+      }
+    }
+    current.key = newK; current.en = en; current.fr = fr; current.note = note; current.example = ex;
+    var enToFr = current.dir === "FR→EN"; current.q = enToFr ? en : fr; current.a = enToFr ? fr : en;
+    document.getElementById("q").textContent = current.q;
+    if (revealed) { document.getElementById("a").textContent = current.a; document.getElementById("note").textContent = current.note; document.getElementById("audioSentence").textContent = "« " + current.example + " »"; }
+    fb.textContent = "Enregistré."; setTimeout(function () { toggleEditPanel(false); }, 400);
+  };
+  window.toggleAddPanel = function (force) {
+    var p = document.getElementById("addPanel"), next = typeof force === "boolean" ? force : p.classList.contains("is-hidden");
+    if (next) setHidden(document.getElementById("editPanel"), true);
+    setHidden(p, !next); document.getElementById("addFeedback").textContent = "";
+  };
+  window.addCard = function () {
+    var en = document.getElementById("newEn").value.trim(), fr = document.getElementById("newFr").value.trim();
+    var note = document.getElementById("newNote").value.trim() || autoNote(en, fr), ex = buildExampleSentence(en);
+    var fb = document.getElementById("addFeedback"); fb.classList.remove("err");
+    if (!en || !fr) { fb.classList.add("err"); fb.textContent = "Renseigne l'anglais et le français."; return; }
+    pairs.push([en, fr, note, ex]); savePairs();
+    var k = cardKey(en, fr); progress[k] = { box:0, next:todayStr(0), dir:"FR→EN", seen:0, lastGrade:"", updatedAt:Date.now() };
+    saveProgress();
+    queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, { key:k, en:en, fr:fr, dir:"FR→EN", q:en, a:fr, note:note, example:ex, box:0, next:todayStr(0), seen:0, lastGrade:"", repCount:0, isNewCard:true });
+    sessionTotal += 1;
+    if (!current) nextCard(); else updateStatsLabel();
+    document.getElementById("newEn").value = ""; document.getElementById("newFr").value = ""; document.getElementById("newNote").value = "";
+    fb.textContent = "Ajouté : " + en + " ↔ " + fr;
+  };
+  window.importTSV = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      pairs = mergePairs(pairs, parseTSV(r.result)); savePairs();
+      document.getElementById("syncStatus").textContent = "TSV fusionné (" + pairs.length + " cartes).";
+      buildSessionQueue(SESSION_SIZE, false);
+    };
+    r.readAsText(f);
+  };
+  function mergeProgressData(incoming) {
+    if (!incoming || typeof incoming !== "object") return;
+    var keys = Object.keys(incoming);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], inc = incoming[k], cur = progress[k];
+      if (!inc || typeof inc !== "object") continue;
+      if (!cur) { progress[k] = inc; continue; }
+      var incT = inc.updatedAt || 0, curT = cur.updatedAt || 0;
+      if (incT > curT) progress[k] = Object.assign({}, inc, { seen: Math.max(inc.seen || 0, cur.seen || 0) });
+      else progress[k] = Object.assign({}, cur, { seen: Math.max(inc.seen || 0, cur.seen || 0), box: Math.max(inc.box || 0, cur.box || 0) });
+    }
+  }
+  window.importJSON = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result);
+        if (Array.isArray(data.pairs)) { pairs = mergePairs(pairs, data.pairs); savePairs(); }
+        if (data.progress && typeof data.progress === "object") { mergeProgressData(data.progress); saveProgress(); }
+        if (Array.isArray(data.recent)) {
+          var seenR = {}, mergedR = [];
+          recentKeys.concat(data.recent).forEach(function (x) { if (!seenR[x]) { seenR[x] = true; mergedR.push(x); } });
+          recentKeys = mergedR.slice(-RECENT_WINDOW);
+          try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch (err) {}
+        }
+        document.getElementById("syncStatus").textContent = "JSON fusionné (" + pairs.length + " cartes).";
+        buildSessionQueue(SESSION_SIZE, false);
+      } catch (err) {
+        document.getElementById("syncStatus").textContent = "Fichier JSON invalide.";
+      }
+    };
+    r.readAsText(f);
+  };
+  window.exportJSON = function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ version:4, exportedAt:new Date().toISOString(), pairs:pairs, progress:progress, daily:dailyStore, recent:recentKeys }, null, 2)], { type:"application/json" }));
+    a.download = "progression_anglais_srs.json"; a.click();
+  };
+  window.resetAll = function () {
+    if (!confirm("Effacer toute la progression ?")) return;
+    progress = {}; dailyStore = { date:todayStr(0), counts:{}, newIntroduced:{} }; recentKeys = [];
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(RECENT_KEY); localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) {}
+    sessionNumber = 1;
+    buildSessionQueue(SESSION_SIZE, false);
+  };
+
+  function loadRemoteDeckThenStart() {
+    if (typeof fetch !== "function") { buildSessionQueue(SESSION_SIZE, false); return; }
+    fetch("./cards.json", { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("no cards.json");
+      return res.json();
+    }).then(function (data) {
+      var remotePairs = Array.isArray(data) ? data : (data && Array.isArray(data.pairs) ? data.pairs : null);
+      if (remotePairs && remotePairs.length) {
+        pairs = mergePairs(pairs, remotePairs);
+        savePairs();
+        document.getElementById("syncStatus").textContent = "Deck synchronisée via cards.json (" + pairs.length + " cartes).";
+      }
+      buildSessionQueue(SESSION_SIZE, false);
+    }).catch(function () {
+      document.getElementById("syncStatus").textContent = "Mode local (cards.json absent).";
+      buildSessionQueue(SESSION_SIZE, false);
+    });
+  }
+
+  if ("speechSynthesis" in window) { populateVoices(); window.speechSynthesis.onvoiceschanged = populateVoices; }
+  loadRemoteDeckThenStart();
 })();
 </script>
-<script>
-window.addEventListener("error", function(e) {
-  var el = document.getElementById("loading") || document.body;
-  if (el) el.textContent = "JS Error: " + e.message + " (L" + e.lineno + ")";
-});
-window.addEventListener("unhandledrejection", function(e) {
-  var el = document.getElementById("loading") || document.body;
-  if (el) el.textContent = "Promise Error: " + (e.reason && e.reason.message || e.reason);
-});
-</script>
-<script>
-window.addEventListener("error", function(e) {
-  var el = document.getElementById("loading") || document.body;
-  if (el) el.textContent = "JS Error: " + e.message + " (L" + e.lineno + ")";
-});
-window.addEventListener("unhandledrejection", function(e) {
-  var el = document.getElementById("loading") || document.body;
-  if (el) el.textContent = "Promise Error: " + (e.reason && e.reason.message || e.reason);
-});
-</script>
-
-</html>
 </body>
+</html>
